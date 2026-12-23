@@ -69,6 +69,18 @@ tbody th{font-weight:600}th:first-child{position:sticky;left:0;background:var(--
 .ag time{color:var(--sub);font-weight:500}.ag p{margin:0 0 4px}.ag p:last-child{margin:0}.ag .p{font-weight:600}.ag.h{color:var(--red)}.ag.h time{color:inherit}
 }
 @media(min-width:761px) and (max-width:1100px){.next{grid-template-columns:repeat(3,1fr)}}
+.who{font-weight:600;margin-right:auto;padding-right:8px;overflow:hidden;text-overflow:ellipsis}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:40px 0 12px}.shead h2{margin:0}
+.btn{font:500 14px/1 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1px solid #1c1d2126;border-radius:8px;padding:0 14px;height:40px;cursor:pointer}.btn:hover{background:var(--off)}.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.asg table{min-width:0;table-layout:fixed}.asg th:first-child{width:22%}
+.asg select,.asg input{width:100%;height:40px;font:400 16px/1 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1px solid #1c1d2126;border-radius:8px;padding:0 8px}
+.asg.edit td{padding:4px 8px}
+.msg{font-size:14px;color:var(--sub);min-height:21px;margin:8px 0 0}.msg.bad{color:var(--red)}
+dialog{border:0;border-radius:14px;padding:24px;width:min(360px,calc(100vw - 40px));color:var(--ink)}dialog::backdrop{background:#1c1d2166}
+dialog form{display:grid;gap:12px}dialog h2{margin:0}dialog p{margin:0;font-size:14px;color:var(--sub)}
+dialog label{display:grid;gap:4px;font-size:14px}dialog input{height:44px;font:400 16px/1 inherit;font-family:inherit;border:1px solid #1c1d2140;border-radius:8px;padding:0 12px}
+dialog .row{display:flex;justify-content:flex-end;gap:8px}
+@media(max-width:760px){.asg th,.asg td{padding:12px 8px;font-size:14px}.asg.edit td{padding:4px}.asg select,.asg input{padding:0 4px}}
 </style>
 </head>
 <body>
@@ -79,6 +91,11 @@ tbody th{font-weight:600}th:first-child{position:sticky;left:0;background:var(--
 <div class="box gantt" tabindex="0" aria-label="제작 타임라인"><div class="g" id="g"></div></div>
 <div class="legend"><span><i style="background:#a3d6d6"></i>1차까지</span><span><i style="background:#dff1f1"></i>2차까지</span><span><i style="background:#1c1d21"></i>촬영·발행</span><span><i style="box-shadow:inset 0 0 0 1.5px #1c1d21"></i>숏폼 발행</span><span><i style="background:#fbecec"></i>공휴일</span><span><i style="border:1.5px dashed #1c1d21"></i>예상 촬영일</span></div>
 <div class="agenda" id="ag"></div>
+<section><div class="shead"><h2>담당자</h2><div><button type="button" class="btn" id="edit">담당자 수정</button></div></div>
+<div class="box asg" id="asg"></div><p class="msg" id="msg" role="status"></p></section>
+<dialog id="dlg" aria-labelledby="dlgt"><form id="lf"><h2 id="dlgt">담당자 수정</h2><p>0202 데스크 계정으로 로그인하면 수정할 수 있어요</p>
+<label>이메일<input type="email" id="em" autocomplete="username" required></label><label>비밀번호<input type="password" id="pw" autocomplete="current-password" required></label>
+<p class="msg bad" id="lmsg" role="alert"></p><div class="row"><button type="button" class="btn" id="lno">취소</button><button class="btn pri">로그인</button></div></form></dialog>
 <section class="upcoming"><h2>다가오는 일정</h2><div class="next" id="nx"></div></section>
 <h2>전체 일정표</h2>
 <div class="box" tabindex="0" aria-label="전체 일정표"><table><thead><tr><th>구분</th><th>촬영</th><th>컷편 1차</th><th>컷편 2차</th><th>후반 1차</th><th>후반 2차</th><th>발행</th><th>숏폼 1차</th><th>숏폼 2차</th></tr></thead><tbody id="tb"></tbody></table></div>
@@ -107,13 +124,18 @@ const f=n=>{const d=new Date(n*864e5);return{m:d.getUTCMonth()+1,d:d.getUTCDate(
 const md=s=>{const x=f(D(s));return x.m+'/'+x.d}, full=s=>md(s)+'('+f(D(s)).w+')';
 const today=Math.floor((Date.now()+9*36e5)/864e5), S=D(START), col=n=>n-S+2;
 const $=i=>document.getElementById(i);
-let h='';
-const put=(cls,r,a,b,t='')=>h+=`<div class="${cls}" style="grid-row:${r};grid-column:${col(a)}/${col(b)+1}">${t}</div>`;
-const SH=[];EP.forEach((e,i)=>{const l=SH[SH.length-1];if(l&&l.d===e.shoot){l.b=i;if(i)l.n.push(e.n)}else SH.push({d:e.shoot,est:e.est,a:i,b:i,n:[e.n]})});
+// 담당자: 화 이름 + 역할(cut·post·master)별로 저장
+let A={};const ROLES=[['cut','컷편'],['post','후반'],['master','마스터']];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), who=(e,k)=>esc((A[e.n]||{})[k]);
+const w1=(e,k,on)=>on&&who(e,k)?`<span class="who">${who(e,k)}</span>`:'';
+let h='';const starts=[],SH=[];
 const shName=o=>(o.n[0]==='티징'?'티징·1·2화':o.n.map(x=>x.replace('화','')).join('·')+'화')+' 촬영'+(o.est?' (예상)':'');
+function drawGantt(){h='';
+const put=(cls,r,a,b,t='')=>h+=`<div class="${cls}" style="grid-row:${r};grid-column:${col(a)}/${col(b)+1}">${t}</div>`;
+SH.length=0;EP.forEach((e,i)=>{const l=SH[SH.length-1];if(l&&l.d===e.shoot){l.b=i;if(i)l.n.push(e.n)}else SH.push({d:e.shoot,est:e.est,a:i,b:i,n:[e.n]})});
 const last=3+EP.length;
 h+=`<div class="corner" style="grid-row:1/4;grid-column:1"></div>`;
-const starts=[];
+starts.length=0;
 for(let i=0;i<DAYS;i++){const n=S+i,x=f(n),hol=HOL.some(v=>D(v)===n);
  put('bgc'+(hol?' hol':'토일'.includes(x.w)?' off':''),`1/${last+1}`,n,n);
  put('day'+(hol||x.w==='일'?' r':''),3,n,n,`<b>${x.d}</b>${x.w}`);
@@ -123,11 +145,11 @@ HOLS.forEach(o=>put('hl',2,D(o.d[0]),D(o.d[o.d.length-1]),o.n));
 EP.forEach((e,i)=>{const r=4+i,c=' c'+i%3;
  h+=`<div class="side${c}" style="grid-row:${r};grid-column:1"><div><strong>${e.n}</strong><span>${full(e.pub)} 발행</span></div></div>`;
  h+=`<div class="rule" style="grid-row:${r};grid-column:2/-1"></div>`;
- put('bar b1'+c,r,D(e.shoot)+1,D(e.cut1),'컷편 1차 '+md(e.cut1));
+ put('bar b1'+c,r,D(e.shoot)+1,D(e.cut1),w1(e,'cut',D(e.cut1)-D(e.shoot)>3)+'컷편 1차 '+md(e.cut1));
  put('bar b2'+c,r,D(e.cut1)+1,D(e.cut2),'2차 '+md(e.cut2));
- if(e.post1){put('bar b1'+c,r,D(e.cut2)+1,D(e.post1),'후반 1차 '+md(e.post1));put('bar b2'+c,r,D(e.post1)+1,D(e.post2),(D(e.post2)-D(e.post1)<2?'':'2차 ')+md(e.post2));}
+ if(e.post1){put('bar b1'+c,r,D(e.cut2)+1,D(e.post1),w1(e,'post',D(e.post1)-D(e.cut2)>3)+'후반 1차 '+md(e.post1));put('bar b2'+c,r,D(e.post1)+1,D(e.post2),w1(e,'post',D(e.post1)-D(e.cut2)<=3&&D(e.post2)-D(e.post1)>3)+(D(e.post2)-D(e.post1)<2?'':'2차 ')+md(e.post2));}
  else put('bar b2 solo'+c,r,D(e.cut2)+1,D(e.post2),'후반 '+md(e.post2));
- put('gap',r,D(e.post2)+1,D(e.pub)-1,'발행 '+(D(e.pub)-D(e.post2))+'일 전 완료');
+ put('gap',r,D(e.post2)+1,D(e.pub)-1,(who(e,'master')?'마스터 '+who(e,'master')+' · ':'발행 ')+(D(e.pub)-D(e.post2))+'일 전 완료');
  put('pub',r,D(e.pub),D(e.pub),i?'본편':'티징');
  e.s.forEach(x=>put('pub s',r,D(x),D(x),'숏폼'));
 });
@@ -135,12 +157,14 @@ SH.forEach(o=>put('shoot'+(o.est?' est':''),`${4+o.a}/${5+o.b}`,D(o.d),D(o.d),'�
 if(today>=S&&today<S+DAYS)put('now',`4/${last+1}`,today,today);
 $('g').style.gridTemplateRows=`28px 18px 44px repeat(${EP.length},48px)`;
 $('g').innerHTML=h;
+}
+drawGantt();
 const box=document.querySelector('.gantt'), go=n=>{const w=$('g').querySelector('.bgc').getBoundingClientRect().width;box.scrollLeft=(n-S)*w};
 $('jump').innerHTML=starts.filter(x=>x[0]<D('2027-05-01')).map(([n,m])=>`<button type="button" data-n="${n}">${m}월</button>`).join('');
 $('jump').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};
 if(today>S+3)go(today-3);
 const ev=SH.map(o=>({d:o.d,t:shName(o),p:1}));
-EP.forEach((e,i)=>{[['cut1','컷편 1차'],['cut2','컷편 2차'],['post1','후반 1차'],['post2','후반 2차']].forEach(([k,t])=>e[k]&&ev.push({d:e[k],t:e.n+' '+t,i}));
+EP.forEach((e,i)=>{[['cut1','컷편 1차'],['cut2','컷편 2차'],['post1','후반 1차'],['post2','후반 2차']].forEach(([k,t])=>e[k]&&ev.push({d:e[k],t:e.n+' '+t,i,e,k:k.slice(0,-1)}));
  ev.push({d:e.pub,t:e.n+' 발행',i,p:1});e.s.forEach((s,k)=>ev.push({d:s,t:`${e.n} 숏폼 ${k+1}차 발행`,i,p:1}));});
 ev.sort((a,b)=>D(a.d)-D(b.d));
 const dd=s=>{const n=D(s)-today;return n?'D-'+n:'오늘'};
@@ -149,11 +173,65 @@ $('dday').textContent=nx.length?`${nx[0].t} ${dd(nx[0].d)}`:'시즌2 발행 완�
 $('nx').innerHTML=nx.slice(0,5).map(e=>`<div class="nx"><span>${full(e.d)}</span><b>${e.t}</b><span><i class="tag c${e.i%3}"></i>${dd(e.d)}</span></div>`).join('');
 if(!nx.length)document.querySelector('.upcoming').hidden=true;
 const by={};ev.forEach(e=>(by[e.d]=by[e.d]||[]).push(e));HOLS.forEach(o=>by[o.d[0]]=by[o.d[0]]||o);
-let pm=0;
+function drawAgenda(){let pm=0;
 $('ag').innerHTML=Object.keys(by).sort().map(d=>{const v=by[d],m=f(D(d)).m,t=m!==pm?`<h3>${m}월</h3>`:'';pm=m;
- return t+(Array.isArray(v)?`<div class="ag${D(d)<today?' past':''}"><time>${full(d)}</time><div>${v.map(e=>`<p class="${e.p?'p':''}"><i class="tag c${e.i%3}"></i>${e.t}</p>`).join('')}</div></div>`:`<div class="ag h"><time>${md(v.d[0])}${v.d.length>1?'~'+md(v.d[v.d.length-1]):''}</time><div>${v.n}</div></div>`)}).join('');
+ return t+(Array.isArray(v)?`<div class="ag${D(d)<today?' past':''}"><time>${full(d)}</time><div>${v.map(e=>`<p class="${e.p?'p':''}"><i class="tag c${e.i%3}"></i>${e.t}${e.k&&who(e.e,e.k)?' · '+who(e.e,e.k):''}</p>`).join('')}</div></div>`:`<div class="ag h"><time>${md(v.d[0])}${v.d.length>1?'~'+md(v.d[v.d.length-1]):''}</time><div>${v.n}</div></div>`)}).join('');
+}
+drawAgenda();
 const td=(s,n='없음')=>s?`<td>${full(s)}</td>`:'<td class="none">'+n+'</td>';
 $('tb').innerHTML=EP.map((e,i)=>`<tr><th><i class="tag c${i%3}"></i>${e.n}</th>${td(e.shoot).replace('</td>',e.est?' 예상</td>':'</td>')}${[e.cut1,e.cut2,e.post1,e.post2,e.pub,e.s[0],e.s[1]].map(x=>td(x)).join('')}</tr>`).join('');
+
+const API='https://dmpfjmcxnvslzsjvhmjh.supabase.co',KEY='sb_publishable_b5QV7bNDUPFeE9l0qCDmbg_lu8CW3CD';
+let tok=null,editing=false,people=[];
+try{tok=JSON.parse(localStorage.getItem('em24_tok')||'null')}catch(e){}
+const keep=t=>{tok=t;try{t?localStorage.setItem('em24_tok',JSON.stringify(t)):localStorage.removeItem('em24_tok')}catch(e){}};
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(bad?' bad':'')};
+async function auth(body,grant){
+ const r=await fetch(`${API}/auth/v1/token?grant_type=${grant}`,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(!r.ok)throw Error('auth');const j=await r.json();keep({a:j.access_token,r:j.refresh_token});
+}
+async function api(path,opt={},login=true){
+ for(let i=0;i<2;i++){
+  const r=await fetch(API+'/rest/v1/'+path,{...opt,headers:{apikey:KEY,'Content-Type':'application/json',...(login?{Authorization:'Bearer '+tok.a}:{}),...opt.headers}});
+  if(r.status===401&&login&&i===0){await auth({refresh_token:tok.r},'refresh_token');continue}
+  if(!r.ok)throw Error(r.status===401?'auth':'save');const t=await r.text();return t?JSON.parse(t):null;
+ }
+}
+function drawAssign(){
+ const names=[...new Set([...people,...Object.values(A).flatMap(o=>Object.values(o))])];
+ $('asg').className='box asg'+(editing?' edit':'');
+ $('asg').innerHTML='<table><thead><tr><th>구분</th>'+ROLES.map(x=>`<th>${x[1]}</th>`).join('')+'</tr></thead><tbody>'+EP.map((e,i)=>`<tr><th><i class="tag c${i%3}"></i>${e.n}</th>`+ROLES.map(([k,t])=>{const v=(A[e.n]||{})[k]||'';
+  return '<td'+(v||editing?'':' class="none"')+'>'+(editing?`<select data-ep="${e.n}" data-k="${k}" aria-label="${e.n} ${t} 담당자"><option value="">미정</option>${names.map(n=>`<option${n===v?' selected':''}>${esc(n)}</option>`).join('')}<option value="+">직접 입력</option></select>`:esc(v)||'미정')+'</td>'}).join('')+'</tr>').join('')+'</tbody></table>';
+ $('edit').textContent=editing?'수정 끝내기':'담당자 수정';
+}
+const redraw=()=>{drawAssign();drawGantt();drawAgenda()};
+async function save(ep,k,name){
+ const old=(A[ep]||{})[k]||'';if(name===old)return drawAssign();
+ say('저장 중');
+ try{
+  const got=name?await api('emart24_assign?on_conflict=ep,role',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({ep,role:k,name,updated_at:new Date().toISOString()})})
+   :await api(`emart24_assign?ep=eq.${encodeURIComponent(ep)}&role=eq.${k}`,{method:'DELETE',headers:{Prefer:'return=representation'}});
+  if(!got||!got.length)throw Error('save');
+  A[ep]={...A[ep]};if(name)A[ep][k]=name;else delete A[ep][k];
+  redraw();say(`${ep} ${ROLES.find(x=>x[0]===k)[1]} 담당자 저장 완료: ${name||'미정'}`);
+ }catch(e){redraw();if(e.message==='auth'){keep(null);editing=false;drawAssign();say('로그인이 풀렸어요. 다시 로그인해 주세요',1)}else say('저장하지 못했어요. 잠시 후 다시 골라 주세요',1)}
+}
+$('asg').addEventListener('change',e=>{const t=e.target,{ep,k}=t.dataset;
+ if(t.tagName==='SELECT'&&t.value==='+'){const n=document.createElement('input');n.maxLength=20;n.placeholder='이름';n.setAttribute('aria-label',t.getAttribute('aria-label'));n.dataset.ep=ep;n.dataset.k=k;t.replaceWith(n);n.focus();
+  n.onkeydown=v=>{if(v.isComposing)return;if(v.key==='Enter')n.blur();if(v.key==='Escape'){n.value='';drawAssign()}};n.onblur=()=>{if(n.isConnected&&!n.value.trim())drawAssign()};return}
+ const v=t.value.trim();if(t.tagName==='INPUT'&&!v)return;save(ep,k,v)});
+async function startEdit(){
+ try{const p=await api('emart24_people?select=name&order=sort');if(!p.length)throw Error('owner');people=p.map(x=>x.name);editing=true;drawAssign();say('고르면 바로 저장돼요');return true}
+ catch(e){if(e.message==='auth'||e.message==='owner'){keep(null);return e.message}say('불러오지 못했어요. 잠시 후 다시 눌러 주세요',1);return 'net'}
+}
+$('edit').onclick=async()=>{if(editing){editing=false;people=[];drawAssign();return say('')}
+ if(tok){const x=await startEdit();if(x===true||x==='net')return}$('lmsg').textContent='';$('dlg').showModal()};
+$('lno').onclick=()=>$('dlg').close();
+$('lf').onsubmit=async e=>{e.preventDefault();$('lmsg').textContent='';
+ try{await auth({email:$('em').value,password:$('pw').value},'password')}catch(x){$('lmsg').textContent='이메일이나 비밀번호를 다시 확인해 주세요';return}
+ $('pw').value='';const x=await startEdit();if(x==='owner')$('lmsg').textContent='이 계정은 수정 권한이 없어요';else $('dlg').close()};
+drawAssign();
+api('emart24_assign?select=ep,role,name',{},false).then(d=>{A={};d.forEach(x=>(A[x.ep]=A[x.ep]||{})[x.role]=x.name);redraw()}).catch(()=>say('담당자를 불러오지 못했어요. 새로고침해 주세요',1));
 </script>
 </body>
 </html>
