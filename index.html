@@ -40,7 +40,8 @@ h2{font-size:18px;font-weight:600;margin:40px 0 12px}
 .side em{font-style:normal}
 .rule{border-top:1px solid var(--line);z-index:1}
 .bar{z-index:3;align-self:center;height:32px;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;font-size:12px;font-weight:500;white-space:nowrap}
-.b1{background:var(--d);border-radius:6px 0 0 6px}.b2{background:var(--l);border-radius:0 6px 6px 0;margin-right:2px}.solo{border-radius:6px}
+.b1{background:var(--d);border-radius:6px 0 0 6px}.b2{background:var(--l);border-radius:0 6px 6px 0;margin-right:2px}.solo{border-radius:6px}.mid{border-radius:0}
+.step{z-index:3;align-self:center;height:32px;margin:0 1px;border-radius:6px;display:grid;place-items:center;text-align:center;font-size:11px;line-height:13px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--d)}
 .pub{z-index:3;align-self:center;height:32px;margin:0 1px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:600;white-space:nowrap;background:var(--ink);color:#fff}
 .pub.s{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .gap{z-index:2;align-self:center;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);padding:0 4px;white-space:nowrap}
@@ -55,9 +56,10 @@ h2{font-size:18px;font-weight:600;margin:40px 0 12px}
 .nx b{display:block;font-weight:600;font-size:16px;margin:4px 0}
 .nx span{font-size:13px;color:var(--sub)}
 .tag{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--d,var(--ink));margin-right:8px}
-table{border-collapse:collapse;width:100%;min-width:920px;font-size:14px}
+table{border-collapse:collapse;width:100%;min-width:1180px;font-size:14px}
 th,td{text-align:left;padding:12px 16px;border-top:1px solid var(--line);white-space:nowrap;font-weight:400}
 thead th{border:0;color:var(--sub);font-size:13px}
+td small{display:block;font-size:12px;color:var(--sub)}
 tbody th{font-weight:600}th:first-child{position:sticky;left:0;background:var(--card)}
 .bartop{display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px}.bartop button{font:500 14px/1 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 14px;height:36px;cursor:pointer}.bartop button:hover{background:var(--off)}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .none{color:var(--mute)}
@@ -92,24 +94,25 @@ dialog .row{display:flex;justify-content:flex-end;gap:8px}
 <div class="head"><div><h1>이마트24 시즌2 제작 일정</h1><p>12부작, 2월 10일부터 4월 28일까지 매주 수요일 발행</p></div><div class="dday" id="dday"></div></div>
 <div class="bartop" id="jump"></div>
 <div class="box gantt" tabindex="0" aria-label="제작 타임라인"><div class="g" id="g"></div></div>
-<div class="legend"><span><i style="background:#a3d6d6"></i>1차까지</span><span><i style="background:#dff1f1"></i>2차까지</span><span><i style="background:#1c1d21"></i>촬영·발행</span><span><i style="box-shadow:inset 0 0 0 1.5px #1c1d21"></i>숏폼 발행</span><span><i style="background:#fbecec"></i>공휴일</span><span><i style="border:1.5px dashed #1c1d21"></i>예상 촬영일</span></div>
+<div class="legend"><span><i style="background:#a3d6d6"></i>1차까지</span><span><i style="background:#dff1f1"></i>2·3차까지</span><span><i style="background:#1c1d21"></i>촬영·발행</span><span><i style="box-shadow:inset 0 0 0 1.5px #1c1d21"></i>숏폼 발행</span><span><i style="background:#fbecec"></i>공휴일</span><span><i style="border:1.5px dashed #1c1d21"></i>예상 촬영일</span></div>
 <p class="msg" id="msg" role="status"></p>
 <dialog id="dlg" aria-labelledby="dlgt"><form id="lf"><h2 id="dlgt">로그인</h2><p>담당자는 권한이 있는 계정만 바꿀 수 있어요. 처음이면 이메일과 새 비밀번호를 적고 계정 만들기를 눌러 주세요</p>
 <label>이메일<input type="email" id="em" autocomplete="username" required></label><label>비밀번호<input type="password" id="pw" autocomplete="current-password" minlength="6" required></label>
 <p class="msg bad" id="lmsg" role="alert"></p><div class="row"><button type="button" class="btn" id="lnew" style="margin-right:auto">계정 만들기</button><button type="button" class="btn" id="lno">취소</button><button class="btn pri">로그인</button></div></form></dialog>
 <section class="upcoming"><h2>다가오는 일정</h2><div class="next" id="nx"></div></section>
 <h2>전체 일정표</h2>
-<div class="box" tabindex="0" aria-label="전체 일정표"><table><thead><tr><th>구분</th><th>촬영</th><th>컷편 1차</th><th>컷편 2차</th><th>후반 1차</th><th>후반 2차</th><th>발행</th><th>숏폼 1차</th><th>숏폼 2차</th></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="box" tabindex="0" aria-label="전체 일정표"><table><thead><tr><th>구분</th><th>촬영</th><th>촬영본 전달</th><th>컷편 1차</th><th>컷편 2차</th><th>후반 1차</th><th>후반 2차</th><th>후반 3차</th><th>숏폼 1차</th><th>롱폼 발행</th><th>숏폼 발행 1</th><th>숏폼 발행 2</th></tr></thead><tbody id="tb"></tbody></table></div>
 </main>
 <script>
 // 일정이 바뀌면 여기 날짜만 고치면 타임라인·카드·표가 함께 바뀝니다
 const SHOOT='2027-01-21', START='2027-01-21', DAYS=100;
 const HOLS=[{n:'설 연휴',d:['2027-02-06','2027-02-07','2027-02-08','2027-02-09']},{n:'삼일절',d:['2027-03-01']}], HOL=HOLS.flatMap(h=>h.d);
 // est:1 은 예상 촬영일 표시. 확정되면 shoot 날짜를 고치고 est:1 을 지우세요
+// 선택 항목: give 촬영본 전달, post3 후반 3차, sdraft 숏폼 1차, to 단계별 시사 대상
 const EP=[
  {n:'티징',shoot:SHOOT,cut1:'2027-01-25',cut2:'2027-01-27',post1:null,post2:'2027-01-29',pub:'2027-02-05',s:[]},
  {n:'1화',shoot:SHOOT,cut1:'2027-01-26',cut2:'2027-01-28',post1:'2027-02-01',post2:'2027-02-03',pub:'2027-02-10',s:['2027-02-11','2027-02-12']},
- {n:'2화',shoot:SHOOT,cut1:'2027-01-29',cut2:'2027-02-02',post1:'2027-02-05',post2:'2027-02-10',pub:'2027-02-17',s:['2027-02-18','2027-02-19']},
+ {n:'2화',shoot:SHOOT,give:'2027-01-22',cut1:'2027-01-29',cut2:'2027-02-01',post1:'2027-02-06',post2:'2027-02-10',post3:'2027-02-15',sdraft:'2027-02-16',pub:'2027-02-17',s:['2027-02-18','2027-02-19'],to:{cut1:'내부시사',cut2:'대행사',post1:'내부시사',post2:'대행사',post3:'클라이언트'}},
  {n:'3화',shoot:'2027-02-01',est:1,cut1:'2027-02-05',cut2:'2027-02-11',post1:'2027-02-15',post2:'2027-02-17',pub:'2027-02-24',s:['2027-02-25','2027-02-26']},
  {n:'4화',shoot:'2027-02-01',est:1,cut1:'2027-02-16',cut2:'2027-02-18',post1:'2027-02-22',post2:'2027-02-24',pub:'2027-03-03',s:['2027-03-04','2027-03-05']},
  {n:'5화',shoot:'2027-02-18',est:1,cut1:'2027-02-23',cut2:'2027-02-25',post1:'2027-03-02',post2:'2027-03-03',pub:'2027-03-10',s:['2027-03-11','2027-03-12']},
@@ -128,6 +131,7 @@ const $=i=>document.getElementById(i);
 // 담당자: 화 이름 + 역할별로 저장 (PM은 DB에 master 로 저장됨)
 let A={};const ROLES=[['cut','컷'],['post','후반'],['master','PM']];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), who=(e,k)=>esc((A[e.n]||{})[k]);
+const to=(e,k)=>e.to&&e.to[k]?'('+e.to[k]+')':'';
 const w1=(e,k,on)=>on&&who(e,k)?`<span class="who">${who(e,k)}</span>`:'';
 const pick=(e,k)=>`<button type="button" class="pk${who(e,k)?'':' no'}" data-ep="${e.n}" data-k="${k}" aria-haspopup="dialog" aria-expanded="false" aria-label="${e.n} ${ROLES.find(x=>x[0]===k)[1]} 담당자: ${who(e,k)||'미정'}">${who(e,k)||'미정'}</button>`;
 let h='';const starts=[],SH=[];
@@ -147,11 +151,16 @@ HOLS.forEach(o=>put('hl',2,D(o.d[0]),D(o.d[o.d.length-1]),o.n));
 EP.forEach((e,i)=>{const r=4+i,c=' c'+i%3;
  h+=`<div class="side${c}" style="grid-row:${r};grid-column:1"><div><strong>${e.n}</strong><span>${full(e.pub)}<em> 발행</em></span></div></div><div class="picks" style="grid-row:${r};grid-column:2">${ROLES.map(x=>pick(e,x[0])).join('')}</div>`;
  h+=`<div class="rule" style="grid-row:${r};grid-column:3/-1"></div>`;
- put('bar b1'+c,r,D(e.shoot)+1,D(e.cut1),w1(e,'cut',D(e.cut1)-D(e.shoot)>3)+'컷편 1차 '+md(e.cut1));
- put('bar b2'+c,r,D(e.cut1)+1,D(e.cut2),'2차 '+md(e.cut2));
- if(e.post1){put('bar b1'+c,r,D(e.cut2)+1,D(e.post1),w1(e,'post',D(e.post1)-D(e.cut2)>3)+'후반 1차 '+md(e.post1));put('bar b2'+c,r,D(e.post1)+1,D(e.post2),w1(e,'post',D(e.post1)-D(e.cut2)<=3&&D(e.post2)-D(e.post1)>3)+(D(e.post2)-D(e.post1)<2?'':'2차 ')+md(e.post2));}
+ if(e.give)put('step'+c,r,D(e.give),D(e.give),'촬영본<br>전달');
+ put('bar b1'+c,r,D(e.give||e.shoot)+1,D(e.cut1),w1(e,'cut',D(e.cut1)-D(e.shoot)>3)+'컷편 1차'+to(e,'cut1')+' '+md(e.cut1));
+ put('bar b2'+c,r,D(e.cut1)+1,D(e.cut2),'2차'+to(e,'cut2')+' '+md(e.cut2));
+ if(e.post1){const a=D(e.post1)-D(e.cut2),b=D(e.post2)-D(e.post1);
+  put('bar b1'+c,r,D(e.cut2)+1,D(e.post1),w1(e,'post',!e.post3&&a>3)+'후반 1차'+to(e,'post1')+' '+md(e.post1));
+  put('bar b2'+(e.post3?' mid':'')+c,r,D(e.post1)+1,D(e.post2),w1(e,'post',!e.post3&&a<=3&&b>3)+(b<2?'':'2차'+to(e,'post2')+' ')+md(e.post2));
+  if(e.post3)put('bar b2'+c,r,D(e.post2)+1,D(e.post3),w1(e,'post',1)+'3차'+to(e,'post3')+' '+md(e.post3));}
  else put('bar b2 solo'+c,r,D(e.cut2)+1,D(e.post2),'후반 '+md(e.post2));
- put('gap',r,D(e.post2)+1,D(e.pub)-1,(who(e,'master')?'PM '+who(e,'master')+' · ':'발행 ')+(D(e.pub)-D(e.post2))+'일 전 완료');
+ if(e.sdraft)put('step'+c,r,D(e.sdraft),D(e.sdraft),'숏폼<br>1차');
+ if(!e.post3)put('gap',r,D(e.post2)+1,D(e.pub)-1,(who(e,'master')?'PM '+who(e,'master')+' · ':'발행 ')+(D(e.pub)-D(e.post2))+'일 전 완료');
  put('pub',r,D(e.pub),D(e.pub),i?'본편':'티징');
  e.s.forEach(x=>put('pub s',r,D(x),D(x),'숏폼'));
 });
@@ -166,8 +175,8 @@ $('jump').innerHTML=starts.filter(x=>x[0]<D('2027-05-01')).map(([n,m])=>`<button
 $('jump').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};
 if(today>S+3)go(today-3);
 const ev=SH.map(o=>({d:o.d,t:shName(o),p:1}));
-EP.forEach((e,i)=>{[['cut1','컷편 1차'],['cut2','컷편 2차'],['post1','후반 1차'],['post2','후반 2차']].forEach(([k,t])=>e[k]&&ev.push({d:e[k],t:e.n+' '+t,i}));
- ev.push({d:e.pub,t:e.n+' 발행',i,p:1});e.s.forEach((s,k)=>ev.push({d:s,t:`${e.n} 숏폼 ${k+1}차 발행`,i,p:1}));});
+EP.forEach((e,i)=>{[['give','촬영본 전달'],['cut1','컷편 1차'],['cut2','컷편 2차'],['post1','후반 1차'],['post2','후반 2차'],['post3','후반 3차'],['sdraft','숏폼 1차']].forEach(([k,t])=>e[k]&&ev.push({d:e[k],t:e.n+' '+t+to(e,k),i}));
+ ev.push({d:e.pub,t:e.n+' 발행',i,p:1});e.s.forEach((s,k)=>ev.push({d:s,t:`${e.n} 숏폼 ${k+1} 발행`,i,p:1}));});
 ev.sort((a,b)=>D(a.d)-D(b.d));
 const dd=s=>{const n=D(s)-today;return n?'D-'+n:'오늘'};
 const nx=ev.filter(e=>D(e.d)>=today);
@@ -175,7 +184,7 @@ $('dday').textContent=nx.length?`${nx[0].t} ${dd(nx[0].d)}`:'시즌2 발행 완�
 $('nx').innerHTML=nx.slice(0,5).map(e=>`<div class="nx"><span>${full(e.d)}</span><b>${e.t}</b><span><i class="tag c${e.i%3}"></i>${dd(e.d)}</span></div>`).join('');
 if(!nx.length)document.querySelector('.upcoming').hidden=true;
 const td=(s,n='없음')=>s?`<td>${full(s)}</td>`:'<td class="none">'+n+'</td>';
-$('tb').innerHTML=EP.map((e,i)=>`<tr><th><i class="tag c${i%3}"></i>${e.n}</th>${td(e.shoot).replace('</td>',e.est?' 예상</td>':'</td>')}${[e.cut1,e.cut2,e.post1,e.post2,e.pub,e.s[0],e.s[1]].map(x=>td(x)).join('')}</tr>`).join('');
+$('tb').innerHTML=EP.map((e,i)=>`<tr><th><i class="tag c${i%3}"></i>${e.n}</th>${td(e.shoot).replace('</td>',e.est?' 예상</td>':'</td>')}${['give','cut1','cut2','post1','post2','post3','sdraft','pub'].map(k=>td(e[k],['give','post3','sdraft'].includes(k)?'-':'없음').replace('</td>',e.to&&e.to[k]?`<small>${e.to[k]}</small></td>`:'</td>')).join('')}${td(e.s[0])}${td(e.s[1])}</tr>`).join('');
 
 const API='https://dmpfjmcxnvslzsjvhmjh.supabase.co',KEY='sb_publishable_b5QV7bNDUPFeE9l0qCDmbg_lu8CW3CD';
 let tok=null,people=null,cur=null;
