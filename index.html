@@ -39,13 +39,14 @@ h2{font-size:18px;font-weight:600;margin:40px 0 12px}
 .corner,.corner+.picks{align-items:end;padding-bottom:8px;font-size:13px;color:var(--sub)}.corner+.picks span{padding-left:8px}
 .side em{font-style:normal}
 .rule{border-top:1px solid var(--line);z-index:1}
-.bar{z-index:3;align-self:center;height:32px;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;font-size:12px;font-weight:500;white-space:nowrap}
+.bar{z-index:3;align-self:start;margin-top:8px;height:32px;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;font-size:12px;font-weight:500;white-space:nowrap}
 .b1{background:var(--d);border-radius:6px 0 0 6px}.b2{background:var(--l);border-radius:0 6px 6px 0;margin-right:2px}.solo{border-radius:6px}.mid{border-radius:0}
-.step{z-index:3;align-self:center;height:32px;margin:0 1px;border-radius:6px;display:grid;place-items:center;text-align:center;font-size:11px;line-height:13px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--d)}
-.pub{z-index:3;align-self:center;height:32px;margin:0 1px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:600;white-space:nowrap;background:var(--ink);color:#fff}
+.step{z-index:3;align-self:start;height:32px;margin:8px 1px 0;border-radius:6px;display:grid;place-items:center;text-align:center;font-size:11px;line-height:13px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--d)}
+.pub{z-index:3;align-self:start;height:32px;margin:8px 1px 0;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:600;white-space:nowrap;background:var(--ink);color:#fff}
 .pub.s{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
-.gap{z-index:2;align-self:center;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);padding:0 4px;white-space:nowrap}
+.gap{z-index:2;align-self:start;margin-top:8px;height:32px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);padding:0 4px;white-space:nowrap}
 .gap:before,.gap:after{content:"";flex:1;height:1px;background:#1c1d2140}
+.sub1{z-index:3;align-self:end;margin:0 0 6px 3px;height:20px;display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}.sub1:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--ink)}.sub1.t:before{border-radius:2px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--ink)}.sub1 b{font-weight:600}
 .shoot{z-index:3;margin:8px 2px;border-radius:6px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;display:grid;place-items:center;writing-mode:vertical-rl;letter-spacing:.1em}
 .shoot.est{background:var(--card);color:var(--ink);border:1.5px dashed var(--ink)}
 .now{z-index:4;width:2px;background:var(--red);justify-self:center;pointer-events:none}
@@ -95,21 +96,22 @@ dialog .row{display:flex;justify-content:flex-end;gap:8px}
 <div class="head"><div><h1>이마트24 시즌2 제작 일정</h1><p>12부작, 2월 10일부터 4월 28일까지 매주 수요일 발행</p></div><div class="dday" id="dday"></div></div>
 <div class="bartop" id="jump"></div>
 <div class="box gantt" tabindex="0" aria-label="제작 타임라인"><div class="g" id="g"></div></div>
-<div class="legend"><span><i style="background:#a3d6d6"></i>1차까지</span><span><i style="background:#dff1f1"></i>2·3차까지</span><span><i style="background:#1c1d21"></i>촬영·발행</span><span><i style="box-shadow:inset 0 0 0 1.5px #1c1d21"></i>숏폼 발행</span><span><i style="background:#fbecec"></i>공휴일</span><span><i style="border:1.5px dashed #1c1d21"></i>예상 촬영일</span></div>
+<div class="legend"><span><i style="background:#a3d6d6"></i>1차까지</span><span><i style="background:#dff1f1"></i>2·3차까지</span><span><i style="background:#1c1d21"></i>촬영·발행</span><span><i style="box-shadow:inset 0 0 0 1.5px #1c1d21"></i>숏폼 발행</span><span><i style="background:#fbecec"></i>공휴일</span><span><i style="border:1.5px dashed #1c1d21"></i>예상 촬영일</span><span><i style="border-radius:50%;background:#1c1d21"></i>숏폼 구간 제안 (후반 1차 2일 전)</span><span><i style="box-shadow:inset 0 0 0 1.5px #1c1d21"></i>썸네일 (후반 마지막 날)</span></div>
+<div class="legend" id="rv"></div>
 <p class="msg" id="msg" role="status"></p>
 <dialog id="dlg" aria-labelledby="dlgt"><form id="lf"><h2 id="dlgt">로그인</h2><p>담당자는 권한이 있는 계정만 바꿀 수 있어요. 처음이면 이메일과 새 비밀번호를 적고 계정 만들기를 눌러 주세요</p>
 <label>이메일<input type="email" id="em" autocomplete="username" required></label><label>비밀번호<input type="password" id="pw" autocomplete="current-password" minlength="6" required></label>
 <p class="msg bad" id="lmsg" role="alert"></p><div class="row"><button type="button" class="btn" id="lnew" style="margin-right:auto">계정 만들기</button><button type="button" class="btn" id="lno">취소</button><button class="btn pri">로그인</button></div></form></dialog>
 <section class="upcoming"><h2>다가오는 일정</h2><div class="next" id="nx"></div></section>
 <h2>전체 일정표</h2>
-<div class="box" tabindex="0" aria-label="전체 일정표"><table><thead><tr><th>구분</th><th>촬영</th><th>촬영본 전달</th><th>컷편 1차</th><th>컷편 2차</th><th>후반 1차</th><th>후반 2차</th><th>후반 3차</th><th>숏폼 1차</th><th>롱폼 발행</th><th>숏폼 발행 1</th><th>숏폼 발행 2</th></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="box" tabindex="0" aria-label="전체 일정표"><table><thead><tr><th>구분</th><th>촬영</th><th>촬영본 전달</th><th>컷편 1차</th><th>컷편 2차</th><th>후반 1차</th><th>후반 2차</th><th>후반 3차</th><th>숏폼 구간 제안</th><th>썸네일</th><th>숏폼 1차</th><th>롱폼 발행</th><th>숏폼 발행 1</th><th>숏폼 발행 2</th></tr></thead><tbody id="tb"></tbody></table></div>
 </main>
 <script>
 // 일정이 바뀌면 여기 날짜만 고치면 타임라인·카드·표가 함께 바뀝니다
 const SHOOT='2027-01-21', START='2027-01-21', DAYS=100;
 const HOLS=[{n:'설 연휴',d:['2027-02-06','2027-02-07','2027-02-08','2027-02-09']},{n:'삼일절',d:['2027-03-01']}], HOL=HOLS.flatMap(h=>h.d);
 // est:1 은 예상 촬영일 표시. 확정되면 shoot 날짜를 고치고 est:1 을 지우세요
-// 선택 항목: give 촬영본 전달, post3 후반 3차, sdraft 숏폼 1차, to 단계별 시사 대상
+// 선택 항목: give 촬영본 전달, post3 후반 3차, sdraft 숏폼 1차, to 단계별 시사 대상, clip 숏폼 구간 제안, thumb 썸네일
 const EP=[
  {n:'티징',shoot:SHOOT,cut1:'2027-01-25',cut2:'2027-01-27',post1:null,post2:'2027-01-29',pub:'2027-02-05',s:[]},
  {n:'1화',shoot:SHOOT,cut1:'2027-01-26',cut2:'2027-01-28',post1:'2027-02-01',post2:'2027-02-03',pub:'2027-02-10',s:['2027-02-11','2027-02-12']},
@@ -124,11 +126,15 @@ const EP=[
  {n:'10화',shoot:'2027-03-18',est:1,cut1:'2027-03-30',cut2:'2027-04-01',post1:'2027-04-05',post2:'2027-04-07',pub:'2027-04-14',s:['2027-04-15','2027-04-16']},
  {n:'11화',shoot:'2027-04-01',est:1,cut1:'2027-04-06',cut2:'2027-04-08',post1:'2027-04-12',post2:'2027-04-14',pub:'2027-04-21',s:['2027-04-22','2027-04-23']},
  {n:'12화',shoot:'2027-04-01',est:1,cut1:'2027-04-13',cut2:'2027-04-15',post1:'2027-04-19',post2:'2027-04-21',pub:'2027-04-28',s:['2027-04-29','2027-04-30']}];
+// 숏폼 구간 제안·썸네일 담당. clip·thumb 날짜를 안 적으면 구간 제안은 후반 1차 2일 전(주말·공휴일이면 앞 평일), 썸네일은 후반 마지막 차수와 같은 날
+const SUB_WHO='김다운';
 const D=s=>Date.parse(s+'T00:00:00Z')/864e5, W='일월화수목금토';
 const f=n=>{const d=new Date(n*864e5);return{m:d.getUTCMonth()+1,d:d.getUTCDate(),w:W[d.getUTCDay()]}};
 const md=s=>{const x=f(D(s));return x.m+'/'+x.d}, full=s=>md(s)+'('+f(D(s)).w+')';
 const today=Math.floor((Date.now()+9*36e5)/864e5), S=D(START), col=n=>n-S+3;
 const $=i=>document.getElementById(i);
+const iso=n=>new Date(n*864e5).toISOString().slice(0,10);
+EP.forEach(e=>{if(!e.clip&&e.post1&&e.s.length){let n=D(e.post1)-2;while('토일'.includes(f(n).w)||HOL.includes(iso(n)))n--;e.clip=iso(n)}e.thumb=e.thumb||e.post3||e.post2});
 // 담당자: 화 이름 + 역할별로 저장 (PM은 DB에 master 로 저장됨)
 let A={};const ROLES=[['cut','컷'],['post','후반'],['master','PM']];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), who=(e,k)=>esc((A[e.n]||{})[k]);
@@ -153,30 +159,35 @@ EP.forEach((e,i)=>{const r=4+i,c=' c'+i%3;
  h+=`<div class="side${c}" style="grid-row:${r};grid-column:1"><div><strong>${e.n}</strong><span>${full(e.pub)}<em> 발행</em></span></div></div><div class="picks" style="grid-row:${r};grid-column:2">${ROLES.map(x=>pick(e,x[0])).join('')}</div>`;
  h+=`<div class="rule" style="grid-row:${r};grid-column:3/-1"></div>`;
  if(e.give)put('step'+c,r,D(e.give),D(e.give),'촬영본<br>전달');
- put('bar b1'+c,r,D(e.give||e.shoot)+1,D(e.cut1),w1(e,'cut',D(e.cut1)-D(e.shoot)>3)+'컷편 1차'+to(e,'cut1')+' '+md(e.cut1));
- put('bar b2'+c,r,D(e.cut1)+1,D(e.cut2),'2차'+to(e,'cut2')+' '+md(e.cut2));
+ put('bar b1'+c,r,D(e.give||e.shoot)+1,D(e.cut1),w1(e,'cut',D(e.cut1)-D(e.shoot)>3)+'컷편 1차 '+md(e.cut1));
+ put('bar b2'+c,r,D(e.cut1)+1,D(e.cut2),'2차 '+md(e.cut2));
  if(e.post1){const a=D(e.post1)-D(e.cut2),b=D(e.post2)-D(e.post1);
-  put('bar b1'+c,r,D(e.cut2)+1,D(e.post1),w1(e,'post',!e.post3&&a>3)+'후반 1차'+to(e,'post1')+' '+md(e.post1));
-  put('bar b2'+(e.post3?' mid':'')+c,r,D(e.post1)+1,D(e.post2),w1(e,'post',!e.post3&&a<=3&&b>3)+(b<2?'':'2차'+to(e,'post2')+' ')+md(e.post2));
-  if(e.post3)put('bar b2'+c,r,D(e.post2)+1,D(e.post3),w1(e,'post',1)+'3차'+to(e,'post3')+' '+md(e.post3));}
+  put('bar b1'+c,r,D(e.cut2)+1,D(e.post1),w1(e,'post',!e.post3&&a>3)+'후반 1차 '+md(e.post1));
+  put('bar b2'+(e.post3?' mid':'')+c,r,D(e.post1)+1,D(e.post2),w1(e,'post',!e.post3&&a<=3&&b>3)+(b<2?'':'2차 ')+md(e.post2));
+  if(e.post3)put('bar b2'+c,r,D(e.post2)+1,D(e.post3),w1(e,'post',1)+'3차 '+md(e.post3));}
  else put('bar b2 solo'+c,r,D(e.cut2)+1,D(e.post2),'후반 '+md(e.post2));
  if(e.sdraft)put('step'+c,r,D(e.sdraft),D(e.sdraft),'숏폼<br>1차');
  if(!e.post3)put('gap',r,D(e.post2)+1,D(e.pub)-1,(who(e,'master')?'PM '+who(e,'master')+' · ':'발행 ')+(D(e.pub)-D(e.post2))+'일 전 완료');
  put('pub',r,D(e.pub),D(e.pub),i?'본편':'티징');
+ if(e.clip)put('sub1',r,D(e.clip),D(e.clip)+3,`<b>구간 제안</b> ${SUB_WHO}`);
+ put('sub1 t',r,D(e.thumb),D(e.thumb)+3,`<b>썸네일</b> ${SUB_WHO}`);
  e.s.forEach(x=>put('pub s',r,D(x),D(x),'숏폼'));
 });
 SH.forEach(o=>put('shoot'+(o.est?' est':''),`${4+o.a}/${5+o.b}`,D(o.d),D(o.d),'촬영'));
 if(today>=S&&today<S+DAYS)put('now',`4/${last+1}`,today,today);
-$('g').style.gridTemplateRows=`28px 18px 44px repeat(${EP.length},48px)`;
+$('g').style.gridTemplateRows=`28px 18px 44px repeat(${EP.length},72px)`;
 $('g').innerHTML=h;
 }
 drawGantt();
+// 시사 대상은 막대에 넣지 않고 달력 아래에 회차별로 적는다
+$('rv').innerHTML=EP.filter(e=>e.to).map(e=>{const g={};[['cut1','컷편 1차'],['cut2','컷편 2차'],['post1','후반 1차'],['post2','후반 2차'],['post3','후반 3차']].forEach(([k,t])=>e.to[k]&&(g[e.to[k]]=g[e.to[k]]||[]).push(t));
+ return `<span>${e.n} 시사</span>`+Object.keys(g).map(k=>`<span>${k}: ${g[k].join(', ')}</span>`).join('')}).join('');
 const box=document.querySelector('.gantt'), go=n=>{const w=$('g').querySelector('.bgc').getBoundingClientRect().width;const k=$('g').querySelector('.picks'),off=getComputedStyle(k).position==='sticky'||n===S?0:k.offsetWidth;box.scrollLeft=off+(n-S)*w};
 $('jump').innerHTML=starts.filter(x=>x[0]<D('2027-05-01')).map(([n,m])=>`<button type="button" data-n="${n}">${m}월</button>`).join('');
 $('jump').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};
 if(today>S+3)go(today-3);
 const ev=SH.map(o=>({d:o.d,t:shName(o),p:1}));
-EP.forEach((e,i)=>{[['give','촬영본 전달'],['cut1','컷편 1차'],['cut2','컷편 2차'],['post1','후반 1차'],['post2','후반 2차'],['post3','후반 3차'],['sdraft','숏폼 1차']].forEach(([k,t])=>e[k]&&ev.push({d:e[k],t:e.n+' '+t+to(e,k),i}));
+EP.forEach((e,i)=>{[['give','촬영본 전달'],['cut1','컷편 1차'],['cut2','컷편 2차'],['post1','후반 1차'],['post2','후반 2차'],['post3','후반 3차'],['sdraft','숏폼 1차'],['clip','숏폼 구간 제안'],['thumb','썸네일']].forEach(([k,t])=>e[k]&&ev.push({d:e[k],t:e.n+' '+t+to(e,k),i}));
  ev.push({d:e.pub,t:e.n+' 발행',i,p:1});e.s.forEach((s,k)=>ev.push({d:s,t:`${e.n} 숏폼 ${k+1} 발행`,i,p:1}));});
 ev.sort((a,b)=>D(a.d)-D(b.d));
 const dd=s=>{const n=D(s)-today;return n?'D-'+n:'오늘'};
@@ -185,7 +196,7 @@ $('dday').textContent=nx.length?`${nx[0].t} ${dd(nx[0].d)}`:'시즌2 발행 완�
 $('nx').innerHTML=nx.slice(0,5).map(e=>`<div class="nx"><span>${full(e.d)}</span><b>${e.t}</b><span><i class="tag c${e.i%3}"></i>${dd(e.d)}</span></div>`).join('');
 if(!nx.length)document.querySelector('.upcoming').hidden=true;
 const td=(s,n='없음')=>s?`<td>${full(s)}</td>`:'<td class="none">'+n+'</td>';
-$('tb').innerHTML=EP.map((e,i)=>`<tr><th><i class="tag c${i%3}"></i>${e.n}</th>${td(e.shoot).replace('</td>',e.est?' 예상</td>':'</td>')}${['give','cut1','cut2','post1','post2','post3','sdraft','pub'].map(k=>td(e[k],['give','post3','sdraft'].includes(k)?'-':'없음').replace('</td>',e.to&&e.to[k]?`<small>${e.to[k]}</small></td>`:'</td>')).join('')}${td(e.s[0])}${td(e.s[1])}</tr>`).join('');
+$('tb').innerHTML=EP.map((e,i)=>`<tr><th><i class="tag c${i%3}"></i>${e.n}</th>${td(e.shoot).replace('</td>',e.est?' 예상</td>':'</td>')}${['give','cut1','cut2','post1','post2','post3','clip','thumb','sdraft','pub'].map(k=>td(e[k],['give','post3','clip','sdraft'].includes(k)?'-':'없음').replace('</td>',e.to&&e.to[k]?`<small>${e.to[k]}</small></td>`:'</td>')).join('')}${td(e.s[0])}${td(e.s[1])}</tr>`).join('');
 
 const API='https://dmpfjmcxnvslzsjvhmjh.supabase.co',KEY='sb_publishable_b5QV7bNDUPFeE9l0qCDmbg_lu8CW3CD';
 let tok=null,people=null,cur=null;
