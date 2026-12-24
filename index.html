@@ -8,7 +8,7 @@
 <title>이마트24 시즌2 제작 일정</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root{--bg:#fafafb;--card:#fff;--ink:#1c1d21;--sub:#5c5f68;--mute:#6f727b;--line:#1c1d2114;--off:#f0f0f3;--hol:#fbecec;--red:#b83a3a;--sw:400px}
+:root{--bg:#fafafb;--card:#fff;--ink:#1c1d21;--sub:#5c5f68;--mute:#6f727b;--line:#1c1d2114;--off:#f0f0f3;--hol:#fbecec;--red:#b83a3a;--nw:164px;--pw:236px;--sw:400px}
 .c0{--d:#f8cd6b;--l:#fdf0cf}.c1{--d:#a3d6d6;--l:#dff1f1}.c2{--d:#b7a0e0;--l:#e9e1f7}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
@@ -20,8 +20,8 @@ h1{font-size:28px;line-height:1.3;font-weight:600;margin:0}
 h2{font-size:18px;font-weight:600;margin:40px 0 12px}
 .head p{margin:4px 0 0;color:var(--sub)}
 .dday{font-size:20px;font-weight:600;white-space:nowrap}
-.box{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
-.g{position:relative;width:max-content;display:grid;grid-template-columns:var(--sw) repeat(100,36px)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow-x:auto;overscroll-behavior-x:contain}
+.g{position:relative;width:max-content;display:grid;grid-template-columns:var(--nw) var(--pw) repeat(100,36px)}
 .g>*{min-width:0}
 .bgc{border-left:1px solid var(--line);z-index:0}
 .bgc.off{background:var(--off)}.bgc.hol{background:var(--hol)}
@@ -30,11 +30,14 @@ h2{font-size:18px;font-weight:600;margin:40px 0 12px}
 .day b{display:block;font-weight:500;font-size:13px;color:var(--ink)}
 .day.r,.day.r b{color:var(--red)}
 .hl{z-index:2;font-size:12px;color:var(--red);text-align:center;white-space:nowrap}
-.side{position:sticky;left:0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding:0 8px 0 16px;display:grid;grid-template-columns:148px repeat(3,72px);gap:4px;align-items:center;border-right:1px solid var(--line)}
+.side,.corner{position:sticky;left:0;z-index:5;background:var(--card);padding:0 0 0 16px;display:flex;align-items:center}
+.picks{position:sticky;left:var(--nw);z-index:5;background:var(--card);padding:0 8px 0 4px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;align-items:center;border-right:1px solid var(--line)}
+.side,.side+.picks{border-top:1px solid var(--line)}
 .side div{border-left:4px solid var(--d);padding-left:12px}
 .side div{display:flex;align-items:center;gap:8px;height:24px}.side strong{min-width:32px;font-weight:600;font-size:16px}
 .side span{color:var(--sub);font-size:13px}
-.corner{position:sticky;left:0;z-index:5;background:var(--card);padding:0 8px 8px 16px;display:grid;grid-template-columns:148px repeat(3,72px);gap:4px;align-items:end;font-size:13px;color:var(--sub);border-right:1px solid var(--line)}.corner span+span{padding-left:8px}
+.corner,.corner+.picks{align-items:end;padding-bottom:8px;font-size:13px;color:var(--sub)}.corner+.picks span{padding-left:8px}
+.side em{font-style:normal}
 .rule{border-top:1px solid var(--line);z-index:1}
 .bar{z-index:3;align-self:center;height:32px;display:flex;align-items:center;justify-content:flex-end;padding:0 8px;font-size:12px;font-weight:500;white-space:nowrap}
 .b1{background:var(--d);border-radius:6px 0 0 6px}.b2{background:var(--l);border-radius:0 6px 6px 0;margin-right:2px}.solo{border-radius:6px}
@@ -57,16 +60,15 @@ th,td{text-align:left;padding:12px 16px;border-top:1px solid var(--line);white-s
 thead th{border:0;color:var(--sub);font-size:13px}
 tbody th{font-weight:600}th:first-child{position:sticky;left:0;background:var(--card)}
 .bartop{display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px}.bartop button{font:500 14px/1 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 14px;height:36px;cursor:pointer}.bartop button:hover{background:var(--off)}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.agenda h3{font-size:16px;font-weight:600;margin:20px 0 4px}.agenda h3:first-child{margin-top:12px}
 .none{color:var(--mute)}
-.agenda{display:none}
 @media(max-width:760px){
-.top{padding:0 20px}main{padding:24px 20px 48px}.head{display:block}h1{font-size:24px}.dday{margin-top:12px}
-.gantt,.legend,.upcoming,.bartop{display:none}
-.agenda{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 16px}
-.ag{display:grid;grid-template-columns:80px 1fr;padding:12px 0;border-top:1px solid var(--line)}
-.ag:first-child{border:0}.ag.past{opacity:.5}
-.ag time{color:var(--sub);font-weight:500}.ag p{margin:0 0 4px}.ag p:last-child{margin:0}.ag .p{font-weight:600}.ag.h{color:var(--red)}.ag.h time{color:inherit}
+:root{--nw:84px;--pw:228px;--sw:84px}
+.top{padding:0 16px}main{padding:20px 16px 48px}.head{display:block;margin-bottom:16px}h1{font-size:24px}.dday{margin-top:8px;font-size:18px}
+.bartop button{flex:1;height:44px;padding:0}
+.side,.corner{padding-left:8px;border-right:1px solid var(--line)}.side div{display:block;height:auto;padding-left:8px}.side strong{display:block;font-size:15px;line-height:18px}.side span{display:block;font-size:12px;line-height:16px;white-space:nowrap}.side em{display:none}
+.picks{position:static}.pk{height:44px}
+.next{display:flex;overflow-x:auto;gap:8px;margin:0 -16px;padding:0 16px;scroll-snap-type:x proximity;scroll-padding:16px}.nx{flex:0 0 168px;scroll-snap-align:start}
+th,td{padding:12px}.pop button{min-height:44px}
 }
 @media(min-width:761px) and (max-width:1100px){.next{grid-template-columns:repeat(3,1fr)}}
 .who{font-weight:600;margin-right:auto;padding-right:8px;overflow:hidden;text-overflow:ellipsis}
@@ -82,7 +84,6 @@ dialog{border:0;border-radius:14px;padding:24px;width:min(360px,calc(100vw - 40p
 dialog form{display:grid;gap:12px}dialog h2{margin:0}dialog p{margin:0;font-size:14px;color:var(--sub)}
 dialog label{display:grid;gap:4px;font-size:14px}dialog input{height:44px;font:400 16px/1 inherit;font-family:inherit;border:1px solid #1c1d2140;border-radius:8px;padding:0 12px}
 dialog .row{display:flex;justify-content:flex-end;gap:8px}
-.ag p{display:flex;align-items:center;min-height:40px}.ag time{line-height:40px}.ag .pk{width:auto;max-width:112px;height:40px;margin:0 0 0 auto;border-color:#1c1d2126;flex:none}
 </style>
 </head>
 <body>
@@ -92,7 +93,6 @@ dialog .row{display:flex;justify-content:flex-end;gap:8px}
 <div class="bartop" id="jump"></div>
 <div class="box gantt" tabindex="0" aria-label="제작 타임라인"><div class="g" id="g"></div></div>
 <div class="legend"><span><i style="background:#a3d6d6"></i>1차까지</span><span><i style="background:#dff1f1"></i>2차까지</span><span><i style="background:#1c1d21"></i>촬영·발행</span><span><i style="box-shadow:inset 0 0 0 1.5px #1c1d21"></i>숏폼 발행</span><span><i style="background:#fbecec"></i>공휴일</span><span><i style="border:1.5px dashed #1c1d21"></i>예상 촬영일</span></div>
-<div class="agenda" id="ag"></div>
 <p class="msg" id="msg" role="status"></p>
 <dialog id="dlg" aria-labelledby="dlgt"><form id="lf"><h2 id="dlgt">로그인</h2><p>담당자는 권한이 있는 계정만 바꿀 수 있어요. 처음이면 이메일과 새 비밀번호를 적고 계정 만들기를 눌러 주세요</p>
 <label>이메일<input type="email" id="em" autocomplete="username" required></label><label>비밀번호<input type="password" id="pw" autocomplete="current-password" minlength="6" required></label>
@@ -123,7 +123,7 @@ const EP=[
 const D=s=>Date.parse(s+'T00:00:00Z')/864e5, W='일월화수목금토';
 const f=n=>{const d=new Date(n*864e5);return{m:d.getUTCMonth()+1,d:d.getUTCDate(),w:W[d.getUTCDay()]}};
 const md=s=>{const x=f(D(s));return x.m+'/'+x.d}, full=s=>md(s)+'('+f(D(s)).w+')';
-const today=Math.floor((Date.now()+9*36e5)/864e5), S=D(START), col=n=>n-S+2;
+const today=Math.floor((Date.now()+9*36e5)/864e5), S=D(START), col=n=>n-S+3;
 const $=i=>document.getElementById(i);
 // 담당자: 화 이름 + 역할별로 저장 (PM은 DB에 master 로 저장됨)
 let A={};const ROLES=[['cut','컷'],['post','후반'],['master','PM']];
@@ -136,7 +136,7 @@ function drawGantt(){h='';
 const put=(cls,r,a,b,t='')=>h+=`<div class="${cls}" style="grid-row:${r};grid-column:${col(a)}/${col(b)+1}">${t}</div>`;
 SH.length=0;EP.forEach((e,i)=>{const l=SH[SH.length-1];if(l&&l.d===e.shoot){l.b=i;if(i)l.n.push(e.n)}else SH.push({d:e.shoot,est:e.est,a:i,b:i,n:[e.n]})});
 const last=3+EP.length;
-h+=`<div class="corner" style="grid-row:1/4;grid-column:1"><span>회차</span>${ROLES.map(x=>`<span>${x[1]}</span>`).join('')}</div>`;
+h+=`<div class="corner" style="grid-row:1/4;grid-column:1"><span>회차</span></div><div class="picks" style="grid-row:1/4;grid-column:2">${ROLES.map(x=>`<span>${x[1]}</span>`).join('')}</div>`;
 starts.length=0;
 for(let i=0;i<DAYS;i++){const n=S+i,x=f(n),hol=HOL.some(v=>D(v)===n);
  put('bgc'+(hol?' hol':'토일'.includes(x.w)?' off':''),`1/${last+1}`,n,n);
@@ -145,8 +145,8 @@ for(let i=0;i<DAYS;i++){const n=S+i,x=f(n),hol=HOL.some(v=>D(v)===n);
 starts.forEach(([n,m],k)=>put('mon',1,n,k+1<starts.length?starts[k+1][0]-1:S+DAYS-1,`<span>${m}월</span>`));
 HOLS.forEach(o=>put('hl',2,D(o.d[0]),D(o.d[o.d.length-1]),o.n));
 EP.forEach((e,i)=>{const r=4+i,c=' c'+i%3;
- h+=`<div class="side${c}" style="grid-row:${r};grid-column:1"><div><strong>${e.n}</strong><span>${full(e.pub)} 발행</span></div>${ROLES.map(x=>pick(e,x[0])).join('')}</div>`;
- h+=`<div class="rule" style="grid-row:${r};grid-column:2/-1"></div>`;
+ h+=`<div class="side${c}" style="grid-row:${r};grid-column:1"><div><strong>${e.n}</strong><span>${full(e.pub)}<em> 발행</em></span></div></div><div class="picks" style="grid-row:${r};grid-column:2">${ROLES.map(x=>pick(e,x[0])).join('')}</div>`;
+ h+=`<div class="rule" style="grid-row:${r};grid-column:3/-1"></div>`;
  put('bar b1'+c,r,D(e.shoot)+1,D(e.cut1),w1(e,'cut',D(e.cut1)-D(e.shoot)>3)+'컷편 1차 '+md(e.cut1));
  put('bar b2'+c,r,D(e.cut1)+1,D(e.cut2),'2차 '+md(e.cut2));
  if(e.post1){put('bar b1'+c,r,D(e.cut2)+1,D(e.post1),w1(e,'post',D(e.post1)-D(e.cut2)>3)+'후반 1차 '+md(e.post1));put('bar b2'+c,r,D(e.post1)+1,D(e.post2),w1(e,'post',D(e.post1)-D(e.cut2)<=3&&D(e.post2)-D(e.post1)>3)+(D(e.post2)-D(e.post1)<2?'':'2차 ')+md(e.post2));}
@@ -161,25 +161,19 @@ $('g').style.gridTemplateRows=`28px 18px 44px repeat(${EP.length},48px)`;
 $('g').innerHTML=h;
 }
 drawGantt();
-const box=document.querySelector('.gantt'), go=n=>{const w=$('g').querySelector('.bgc').getBoundingClientRect().width;box.scrollLeft=(n-S)*w};
+const box=document.querySelector('.gantt'), go=n=>{const w=$('g').querySelector('.bgc').getBoundingClientRect().width;const k=$('g').querySelector('.picks'),off=getComputedStyle(k).position==='sticky'||n===S?0:k.offsetWidth;box.scrollLeft=off+(n-S)*w};
 $('jump').innerHTML=starts.filter(x=>x[0]<D('2027-05-01')).map(([n,m])=>`<button type="button" data-n="${n}">${m}월</button>`).join('');
 $('jump').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};
 if(today>S+3)go(today-3);
 const ev=SH.map(o=>({d:o.d,t:shName(o),p:1}));
-EP.forEach((e,i)=>{[['cut1','컷편 1차'],['cut2','컷편 2차'],['post1','후반 1차'],['post2','후반 2차']].forEach(([k,t])=>e[k]&&ev.push({d:e[k],t:e.n+' '+t,i,e,k:k.slice(0,-1)}));
- ev.push({d:e.pub,t:e.n+' 발행',i,p:1,e,k:'master'});e.s.forEach((s,k)=>ev.push({d:s,t:`${e.n} 숏폼 ${k+1}차 발행`,i,p:1}));});
+EP.forEach((e,i)=>{[['cut1','컷편 1차'],['cut2','컷편 2차'],['post1','후반 1차'],['post2','후반 2차']].forEach(([k,t])=>e[k]&&ev.push({d:e[k],t:e.n+' '+t,i}));
+ ev.push({d:e.pub,t:e.n+' 발행',i,p:1});e.s.forEach((s,k)=>ev.push({d:s,t:`${e.n} 숏폼 ${k+1}차 발행`,i,p:1}));});
 ev.sort((a,b)=>D(a.d)-D(b.d));
 const dd=s=>{const n=D(s)-today;return n?'D-'+n:'오늘'};
 const nx=ev.filter(e=>D(e.d)>=today);
 $('dday').textContent=nx.length?`${nx[0].t} ${dd(nx[0].d)}`:'시즌2 발행 완료';
 $('nx').innerHTML=nx.slice(0,5).map(e=>`<div class="nx"><span>${full(e.d)}</span><b>${e.t}</b><span><i class="tag c${e.i%3}"></i>${dd(e.d)}</span></div>`).join('');
 if(!nx.length)document.querySelector('.upcoming').hidden=true;
-const by={};ev.forEach(e=>(by[e.d]=by[e.d]||[]).push(e));HOLS.forEach(o=>by[o.d[0]]=by[o.d[0]]||o);
-function drawAgenda(){let pm=0;
-$('ag').innerHTML=Object.keys(by).sort().map(d=>{const v=by[d],m=f(D(d)).m,t=m!==pm?`<h3>${m}월</h3>`:'';pm=m;
- return t+(Array.isArray(v)?`<div class="ag${D(d)<today?' past':''}"><time>${full(d)}</time><div>${v.map(e=>`<p class="${e.p?'p':''}"><i class="tag c${e.i%3}"></i>${e.t}${e.k?pick(e.e,e.k):''}</p>`).join('')}</div></div>`:`<div class="ag h"><time>${md(v.d[0])}${v.d.length>1?'~'+md(v.d[v.d.length-1]):''}</time><div>${v.n}</div></div>`)}).join('');
-}
-drawAgenda();
 const td=(s,n='없음')=>s?`<td>${full(s)}</td>`:'<td class="none">'+n+'</td>';
 $('tb').innerHTML=EP.map((e,i)=>`<tr><th><i class="tag c${i%3}"></i>${e.n}</th>${td(e.shoot).replace('</td>',e.est?' 예상</td>':'</td>')}${[e.cut1,e.cut2,e.post1,e.post2,e.pub,e.s[0],e.s[1]].map(x=>td(x)).join('')}</tr>`).join('');
 
@@ -199,8 +193,8 @@ async function api(path,opt={},login=true){
   if(!r.ok)throw Error(r.status===401?'auth':'save');const t=await r.text();return t?JSON.parse(t):null;
  }
 }
-const redraw=()=>{const sx=box.scrollLeft;drawGantt();drawAgenda();box.scrollLeft=sx};
-// 다시 그린 뒤에도 같은 칸을 찾기 위해 보이는 쪽(타임라인·모바일 목록) 버튼을 고른다
+const redraw=()=>{const sx=box.scrollLeft;drawGantt();box.scrollLeft=sx};
+// 다시 그린 뒤에도 같은 칸을 찾기 위해 버튼을 고른다
 const cell=(ep,k)=>[...document.querySelectorAll('.pk')].find(b=>b.dataset.ep===ep&&b.dataset.k===k&&b.offsetParent);
 async function save(ep,k,name){
  const old=(A[ep]||{})[k]||'';if(name===old)return;
