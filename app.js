@@ -56,9 +56,9 @@ applyDates();
 
 // ───── 화면 틀 ─────
 // 표 머리글 아이콘
-const IC={who:'<circle cx="8" cy="5" r="2.75"/><path d="M2.75 13.5c.5-2.75 2.5-4.25 5.25-4.25s4.75 1.5 5.25 4.25"/>',date:'<rect x="2.25" y="3.25" width="11.5" height="10.5" rx="1.5"/><path d="M2.25 6.75h11.5M5.25 1.75v3M10.75 1.75v3"/>',check:'<rect x="2.25" y="2.25" width="11.5" height="11.5" rx="2"/><path d="M5 8.25l2 2 4-4.5"/>',fb:'<path d="M2.25 3.25h11.5v8H7.5l-3 2.5v-2.5H2.25z"/>'};
+const IC={st:'<circle cx="8" cy="8" r="5.75"/><path d="M5.5 8.25l1.75 1.75 3.25-3.5"/>',who:'<circle cx="8" cy="5" r="2.75"/><path d="M2.75 13.5c.5-2.75 2.5-4.25 5.25-4.25s4.75 1.5 5.25 4.25"/>',date:'<rect x="2.25" y="3.25" width="11.5" height="10.5" rx="1.5"/><path d="M2.25 6.75h11.5M5.25 1.75v3M10.75 1.75v3"/>',check:'<rect x="2.25" y="2.25" width="11.5" height="11.5" rx="2"/><path d="M5 8.25l2 2 4-4.5"/>',fb:'<path d="M2.25 3.25h11.5v8H7.5l-3 2.5v-2.5H2.25z"/>'};
 const th=(k,t)=>`<th><span class="hd"><svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>${t}</span></th>`;
-const NAV=PAGE==='dash'?[['home','현황'],['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료'],['acct','계정']]
+const NAV=PAGE==='dash'?[['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료'],['acct','계정']]
  :[['home','내 작업'],['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료']];
 // 계정 화면은 메뉴에 없고 /dashboard/#acct 주소로만 연다
 $('nav').innerHTML=NAV.filter(([k])=>k!=='acct').map(([k,t])=>`<button type="button" data-v="${k}">${t}<i></i></button>`).join('');
@@ -68,8 +68,9 @@ ${NAV.map(([k])=>`<section id="v-${k}" class="view${k==='plan'?' wide':''}" hidd
 <dialog id="dlg" aria-labelledby="dlgt"><form id="lf"><h2 id="dlgt">로그인</h2><label>이름<input id="em" autocomplete="username" required></label><label>비밀번호<input type="password" id="pw" autocomplete="current-password" required></label>
 <p class="msg bad" id="lmsg" role="alert"></p><div class="row"><button type="button" class="btn" id="lno">취소</button><button class="btn pri">로그인</button></div></form></dialog>`;
 $('v-plan').innerHTML=`<h1>제작 일정</h1>
-<div class="bartop"><span class="vw" id="vw" role="group" aria-label="보기 방식"><button type="button" data-v="cal">달력으로 보기</button><button type="button" data-v="table">표로 보기</button></span><span id="jump"></span></div>
-<div class="box" id="tbox" hidden tabindex="0" aria-label="전체 일정표"><table><thead><tr><th>구분</th>${['컷','후반','PM'].map(t=>th('who',t)).join('')}${['촬영','촬영본 전달','컷편 1차','컷편 2차','후반 1차','후반 2차','후반 3차','숏폼 구간제안','썸네일','숏폼 1차','롱폼 발행','숏폼 발행 1','숏폼 발행 2'].map(t=>th('date',t)).join('')}</tr></thead><tbody id="tb"></tbody></table></div>
+<div class="bartop"><span class="vw" id="vw" role="group" aria-label="보기 방식"><button type="button" data-v="table">표로 보기</button><button type="button" data-v="cal">달력으로 보기</button></span><span id="jump"></span></div>
+<div class="box" id="tbox" hidden tabindex="0" aria-label="전체 일정표"><table><thead><tr><th>회차</th>${th('st','상태')}${['컷','후반','PM'].map(t=>th('who',t)).join('')}${th('check','전달')}${th('fb','피드백')}${['촬영','촬영본 전달','컷편 1차','컷편 2차','후반 1차','후반 2차','후반 3차','숏폼 구간제안','썸네일','숏폼 1차','롱폼 발행','숏폼 발행 1','숏폼 발행 2'].map(t=>th('date',t)).join('')}</tr></thead><tbody id="tb"></tbody></table></div>
+<div class="keyline" id="kl"><span><span class="dots"><i class="done"></i></span>전달 완료</span><span><span class="dots"><i class="cur"></i></span>다음 마감</span><span><span class="dots"><i class="late"></i></span>마감 지남</span></div>
 <div class="box gantt" tabindex="0" aria-label="제작 타임라인"><div class="g" id="g"></div></div>
 <div class="legend" id="lg"><span><i style="background:#a3d6d6"></i>1차까지</span><span><i style="background:#dff1f1"></i>2·3차까지</span><span><i style="background:#37352f"></i>촬영·발행</span><span><i style="box-shadow:inset 0 0 0 1.5px #37352f"></i>숏폼 발행</span><span><i style="background:#fdebec"></i>공휴일</span><span><i style="border:1.5px dashed #37352f"></i>예상 촬영일</span><span><i style="border-radius:50%;background:#37352f"></i>숏폼 구간제안</span><span><i style="box-shadow:inset 0 0 0 1.5px #37352f"></i>썸네일</span></div>
 <div class="legend"><span>시사: 1차 내부시사, 2차 대행사, 3차 클라이언트</span></div>`;
@@ -77,7 +78,7 @@ $('v-plan').innerHTML=`<h1>제작 일정</h1>
 // ───── 상태 ─────
 let A={};const ROLES=[['cut','컷'],['post','후반'],['master','PM']];
 let canEdit=false;
-let me=null,people=null,cur=null,FB=[],LK=[],DV={},AC=[],loaded=false;
+let me=null,people=null,cur=null,FB=[],LK=[],DV={},ST={},AC=[],loaded=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), who=(e,k)=>esc((A[e.n]||{})[k]);
 const mgr=()=>!!me&&me.role==='manager';
 // 정해 둔 다섯 명 외에 추가한 사람은 이름으로 남은 색 중 하나를 고른다
@@ -92,6 +93,29 @@ const pick=(e,k)=>PAGE==='dash'
 // 누르면 바로 고치는 칸
 const dateOf=(e,k)=>k==='s0'||k==='s1'?e.s[+k[1]]:e[k];
 const dcell=(e,k,t)=>canEdit&&dateOf(e,k)?`<button type="button" class="cel" data-ed="date" data-ep="${e.n}" data-k="${k}" aria-haspopup="dialog" aria-expanded="false" aria-label="${e.n} ${LABEL(e,k)} 날짜 바꾸기: ${full(dateOf(e,k))}">${t}</button>`:t;
+
+// ───── 진행 상태 ─────
+const todos=()=>FB.filter(x=>x.kind==='todo'&&x.body.trim());
+const stagesOf=e=>DSTAGE.filter(k=>e[k]);
+const dv=(e,k)=>DV[e.n+'|'+k];
+const nextOf=e=>stagesOf(e).find(k=>D(e[k])>=today&&!dv(e,k));
+// 앞에서 뒤로 가는 순서. 막대 단계는 '완료'(cut1)와 '피드백 중'(cut1f) 두 가지다
+const STS=['pre','shot','give',...BARS.flatMap(k=>[k,k+'f']),'pub'], rank=k=>STS.indexOf(k);
+const stsOf=e=>STS.filter(k=>{const b=k.replace(/f$/,'');return !BARS.includes(b)||e[b]});
+const stName=(e,k)=>({pre:'촬영전',shot:'촬영 완료',give:'촬영본 전달완료',pub:'발행 완료'})[k]||LABEL(e,k.replace(/f$/,''))+(k.endsWith('f')?' 피드백 중':' 완료');
+// 자동 상태: 촬영·발행은 날짜로, 그 사이는 전달 체크와 피드백으로 정한다. 피드백이 올라온 차수는 전달된 것으로 본다
+function autoSt(e){
+ if(D(e.pub)<today)return 'pub';
+ const fb=todos().filter(x=>x.ep===e.n),k=BARS.filter(k=>e[k]&&(dv(e,k)||fb.some(x=>x.stage===k))).pop();
+ if(k)return fb.some(x=>x.stage===k&&!x.done_at)?k+'f':k;
+ return D(e.shoot)>=today?'pre':D(e.give)>today?'shot':'give'}
+// 직접 고른 상태는 작업이 그보다 더 나아가면 풀리고 다시 자동으로 돌아간다
+const handSt=e=>{const x=ST[e.n];return x&&stsOf(e).includes(x.st)&&rank(autoSt(e))<=Math.max(rank(x.st),rank(x.base))?x.st:''};
+const stOf=e=>handSt(e)||autoSt(e);
+// 촬영이 끝나고 후반 마지막 차수가 아직인 회차
+const doing=e=>{const k=stOf(e);return k!=='pre'&&k!=='pub'&&k!==BARS.filter(b=>e[b]).pop()};
+const stTag=(e,k)=>`<span class="stt ${k==='pre'||k==='pub'?'t0':k==='shot'||k==='give'?'t1':k.endsWith('f')?'t3':'t2'}">${stName(e,k)}</span>`;
+const stBtn=(e,cls)=>PAGE==='dash'?`<button type="button" class="${cls}" data-ed="st" data-ep="${e.n}" aria-haspopup="dialog" aria-expanded="false" aria-label="${e.n} 상태 바꾸기: ${stName(e,stOf(e))}">${stTag(e,stOf(e))}</button>`:`<span class="${cls} off">${stTag(e,stOf(e))}</span>`;
 
 // ───── 타임라인 ─────
 let dr=null,h='';const starts=[],SH=[];
@@ -109,7 +133,7 @@ starts.forEach(([n,m],k)=>put('mon',1,n,k+1<starts.length?starts[k+1][0]-1:S+DAY
 HOLS.forEach(o=>put('hl',2,D(o.d[0]),D(o.d[o.d.length-1]),o.n));
 const rows=[];
 EP.forEach((e,i)=>{const r=4+i,c=' c'+i%3;
- h+=`<div class="side${c}" style="grid-row:${r};grid-column:1"><div><strong>${e.n}</strong><span>${full(e.pub)}<em> 발행</em></span></div></div><div class="picks" style="grid-row:${r};grid-column:2">${ROLES.map(x=>pick(e,x[0])).join('')}</div>`;
+ h+=`<div class="side${c}" style="grid-row:${r};grid-column:1"><div><strong>${e.n}</strong><span>${full(e.pub)}<em> 발행</em></span>${stBtn(e,'gst')}</div></div><div class="picks" style="grid-row:${r};grid-column:2">${ROLES.map(x=>pick(e,x[0])).join('')}</div>`;
  h+=`<div class="rule" style="grid-row:${r};grid-column:3/-1"></div>`;
  const rz=(k,x)=>`<i class="rz ${x}" data-mv="${k}" data-ep="${e.n}" data-side="${x}"></i>`;
  // 겹치는 블록은 아래 줄로 내려서 모두 보이게 한다
@@ -133,7 +157,7 @@ EP.forEach((e,i)=>{const r=4+i,c=' c'+i%3;
 });
 SH.forEach(o=>put('shoot'+(o.est?' est':'')+(dr&&dr.k==='shoot'&&dr.eps.includes(o.n[0])?' on':''),`${4+o.a}/${5+o.b}`,D(o.d),D(o.d),'촬영',`data-mv="shoot" data-ep="${o.n[0]}"`));
 if(today>=S&&today<S+DAYS)put('now',`4/${last+1}`,today,today);
-$('g').style.gridTemplateRows=`28px 18px 44px ${rows.map(x=>x+'px').join(' ')}`;
+$('g').style.gridTemplateRows=`28px 18px 44px ${rows.map(x=>`minmax(${x}px,auto)`).join(' ')}`;
 $('g').innerHTML=h;
 }
 drawGantt();
@@ -141,8 +165,12 @@ const box=document.querySelector('.gantt'), go=n=>{const w=$('g').querySelector(
 $('jump').innerHTML=starts.filter(x=>x[0]<D('2027-05-01')).map(([n,m])=>`<button type="button" data-n="${n}">${m}월</button>`).join('');
 $('jump').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};
 const td=(e,k,n='없음')=>{const s=dateOf(e,k);return s?`<td class="${canEdit?'ec':''}">${dcell(e,k,full(s)+(k==='shoot'&&e.est?' 예상':''))}</td>`:'<td class="none">'+n+'</td>'};
+function dvCell(e){const st=stagesOf(e),n=nextOf(e),h=`<span class="dots" role="img" aria-label="전달 ${st.filter(k=>dv(e,k)).length}/${st.length}">${st.map(k=>`<i class="${dv(e,k)?'done':D(e[k])<today?'late':k===n?'cur':''}" title="${LABEL(e,k)} ${md(e[k])}${dv(e,k)?' 전달 완료':''}"></i>`).join('')}</span>`;
+ return PAGE==='dash'?`<button type="button" class="cel" data-ed="dv" data-ep="${e.n}" aria-haspopup="dialog" aria-expanded="false">${h}</button>`:`<span class="cel off">${h}</span>`}
+function fbCell(e){const fb=todos().filter(x=>x.ep===e.n),op=fb.filter(x=>!x.done_at).length;
+ return `<button type="button" class="cel go" data-go="fb" data-ep="${e.n}">${fb.length?(op?`<b>${op}</b>건 남음 <span class="dim">/ ${fb.length}</span>`:`<span class="ok">${fb.length}건 모두 반영</span>`):'<span class="dim">없음</span>'}</button>`}
 function drawLists(){
- $('tb').innerHTML=EP.map((e,i)=>`<tr><th><i class="tag c${i%3}"></i>${e.n}</th>${ROLES.map(x=>`<td class="pc">${pick(e,x[0])}</td>`).join('')}${td(e,'shoot')}${['give','cut1','cut2','post1','post2','post3','clip','thumb','sdraft','pub'].map(k=>td(e,k,['give','post3','clip','sdraft'].includes(k)?'-':'없음')).join('')}${td(e,'s0')}${td(e,'s1')}</tr>`).join('');
+ $('tb').innerHTML=EP.map((e,i)=>`<tr class="${doing(e)?'doing':''}"><th><i class="tag c${i%3}"></i>${e.n}</th><td class="ec">${stBtn(e,'cel')}</td>${ROLES.map(x=>`<td class="pc">${pick(e,x[0])}</td>`).join('')}<td class="ec">${dvCell(e)}</td><td class="ec">${fbCell(e)}</td>${td(e,'shoot')}${['give','cut1','cut2','post1','post2','post3','clip','thumb','sdraft','pub'].map(k=>td(e,k,['give','post3','clip','sdraft'].includes(k)?'-':'없음')).join('')}${td(e,'s0')}${td(e,'s1')}</tr>`).join('');
 }
 drawLists();
 
@@ -160,7 +188,8 @@ async function call(a,body={},keepalive=false){
  const j=await r.json().catch(()=>({}));if(r.ok)return j;
  throw Object.assign(Error(r.status===401&&a!=='login'?'auth':'save'),{text:j.error,status:r.status});
 }
-const redraw=()=>{const sx=box.scrollLeft;drawGantt();drawLists();box.scrollLeft=sx;draw()};
+const paintPlan=()=>{const sx=box.scrollLeft;drawGantt();drawLists();box.scrollLeft=sx};
+const redraw=()=>{paintPlan();draw()};
 // 로그인이 풀려도 쓰던 피드백은 다시 로그인하면 이어서 저장한다
 let stash=null;
 const fail=e=>{if(e.message==='auth'){stash=me&&{name:me.name,l:FB.filter(x=>dirty.has(x.id))};logout('로그인이 풀렸어요. 다시 로그인해 주세요')}else say(e.text||'저장하지 못했어요. 잠시 후 다시 해 주세요',1)};
@@ -168,15 +197,14 @@ const fail=e=>{if(e.message==='auth'){stash=me&&{name:me.name,l:FB.filter(x=>dir
 async function act(a,body,done){say('저장 중');try{const j=await call(a,body);if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;draw();say(done||'저장했어요');return true}catch(e){fail(e);return false}}
 // 아직 저장 안 된 피드백 줄은 받아온 것보다 화면에 있는 것이 우선이다
 let URLS={},DONEUP={};const dirty=new Set(),gone=new Set(),busy=new Set();
-const todos=()=>FB.filter(x=>x.kind==='todo'&&x.body.trim());
 function setData(d){const hold=new Map(FB.filter(x=>x.ghost||x.up||dirty.has(x.id)||busy.has(x.id)).map(x=>[x.id,x]));
  FB=(d.feedback||[]).filter(x=>!hold.has(x.id)&&!gone.has(x.id)&&!busy.has(x.id)).concat([...hold.values()]);
- Object.entries(d.img||{}).forEach(([p,u])=>{if(!URLS[p]||Date.now()-URLS[p].at>36e5)URLS[p]={u,at:Date.now()}});LK=d.links||[];DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);loaded=true}
+ Object.entries(d.img||{}).forEach(([p,u])=>{if(!URLS[p]||Date.now()-URLS[p].at>36e5)URLS[p]={u,at:Date.now()}});LK=d.links||[];DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);ST={};(d.status||[]).forEach(x=>ST[x.ep]=x);loaded=true}
 // 저장된 담당자와 날짜. 막대를 끌거나 담당자를 고르는 중이면 건드리지 않는다
 function setPlan(p){if(!p||dr||!pop.hidden||!ed.hidden)return;
  A={};p.assign.forEach(x=>(A[x.ep]=A[x.ep]||{})[x.role]=x.name);X={};p.dates.forEach(x=>(X[x.ep]=X[x.ep]||{})[x.stage]={s:x.s,d:x.d});applyDates();redraw()}
 const enter=j=>{checking=false;me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(stash&&stash.name===j.name){FB=stash.l;FB.forEach(x=>dirty.add(x.id));sched()}stash=null;if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;if(!mgr())gEd=null;setGuide(j.guide);setPlan(j.plan);setEdit(me.dates&&PAGE==='dash');draw()};
-function logout(t){dirty.clear();gone.clear();hist=[];redo=[];P=null;fbEp=null;URLS={};keep(null);me=null;people=null;FB=[];LK=[];DV={};AC=[];loaded=false;setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
+function logout(t){dirty.clear();gone.clear();hist=[];redo=[];P=null;fbEp=null;URLS={};keep(null);me=null;people=null;FB=[];LK=[];DV={};ST={};AC=[];loaded=false;setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
 async function session(){
  if(!tok)return false;
  try{enter(await call('me'));return true}
@@ -237,7 +265,7 @@ $('lf').onsubmit=async e=>{e.preventDefault();$('lmsg').textContent='';
 // 가운데를 끌면 블록이 통째로 옮겨지고, 막대 끝을 끌면 그쪽만 늘거나 준다. 다른 블록은 움직이지 않는다
 function setEdit(on){canEdit=!!on;document.body.classList.toggle('ed',canEdit);drawLists();showView()}
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const setX=(eps,k,v)=>{eps.forEach(n=>{X[n]={...X[n]};if(v[n])X[n][k]=v[n];else delete X[n][k]});applyDates();const sx=box.scrollLeft;drawGantt();drawLists();box.scrollLeft=sx};
+const setX=(eps,k,v)=>{eps.forEach(n=>{X[n]={...X[n]};if(v[n])X[n][k]=v[n];else delete X[n][k]});applyDates();paintPlan()};
 const range=v=>v.s&&v.s!==v.d?full(v.s)+' ~ '+full(v.d):full(v.d);
 $('g').addEventListener('pointerdown',ev=>{const t=ev.target.closest('[data-mv]');if(!t||!canEdit||dr||ev.button)return;
  const k=t.dataset.mv,isBar=BARS.includes(k),side=t.dataset.side||'';
@@ -268,9 +296,9 @@ $('g').addEventListener('pointerup',ev=>{if(!dr||ev.pointerId!==dr.id)return;
  const {k,eps,v,now,old}=endDrag();if(v.s===now.s&&v.d===now.d)return setX(eps,k,old);
  saveDates(eps,k,v,old)});
 
-// ───── 칸 눌러서 고치기: 날짜는 달력, 전달은 체크 목록 ─────
+// ───── 칸 눌러서 고치기: 날짜는 달력, 전달은 체크 목록, 상태는 고르기 ─────
 const ed=document.createElement('div');ed.className='pop ed2';ed.hidden=true;ed.setAttribute('role','dialog');document.body.append(ed);
-let ec=null; // 열려 있는 칸 {t:date|dv, ep, k, eps, m:보는 달, y, x, busy}
+let ec=null; // 열려 있는 칸 {t:date|dv|st, ep, k, eps, m:보는 달, y, x, busy}
 const ecell=()=>ec&&[...document.querySelectorAll('[data-ed]')].find(b=>b.dataset.ed===ec.t&&b.dataset.ep===ec.ep&&(b.dataset.k||'')===ec.k&&b.offsetParent);
 function closeEd(back){if(!ec)return;const c=ecell();ec=null;ed.hidden=true;if(c){c.setAttribute('aria-expanded','false');if(back)c.focus({preventScroll:true})}}
 function placeEd(){const c=ecell();if(!c)return closeEd();c.setAttribute('aria-expanded','true');
@@ -279,7 +307,7 @@ function placeEd(){const c=ecell();if(!c)return closeEd();c.setAttribute('aria-e
  ed.style.top=Math.max(8,r.bottom+4+hh>innerHeight?(r.top-4-hh>0?r.top-4-hh:innerHeight-hh-8):r.bottom+4)+'px'}
 function openEd(t,ep,k){closePop();closeEd();const e=EP.find(x=>x.n===ep);
  ec={t,ep,k,eps:k==='shoot'?SH.find(o=>o.n.includes(ep)).n.slice():[ep]};ed.hidden=false;
- if(t==='date'){ec.m=dateOf(e,k).slice(0,7);drawCal(dateOf(e,k))}else{drawDv();ed.querySelector('input')?.focus({preventScroll:true})}
+ if(t==='date'){ec.m=dateOf(e,k).slice(0,7);drawCal(dateOf(e,k))}else if(t==='st'){drawSt();ed.querySelector('[aria-current]')?.focus({preventScroll:true})}else{drawDv();ed.querySelector('input')?.focus({preventScroll:true})}
  placeEd()}
 const LASTDAY=S+DAYS-1;
 function drawCal(focus){const e=EP.find(x=>x.n===ec.ep),sel=dateOf(e,ec.k),[y,m]=ec.m.split('-').map(Number),a=D(ec.m+'-01'),n=new Date(Date.UTC(y,m,0)).getUTCDate(),t=ec.eps.join('·')+' '+LABEL(e,ec.k);
@@ -290,7 +318,15 @@ function drawCal(focus){const e=EP.find(x=>x.n===ec.ep),sel=dateOf(e,ec.k),[y,m]
  if(focus)ed.querySelector(`[data-d="${focus}"]`)?.focus({preventScroll:true})}
 function drawDv(){const e=EP.find(x=>x.n===ec.ep);ed.setAttribute('aria-label',ec.ep+' 전달 표시');
  ed.innerHTML=`<div class="edh"><b>${ec.ep} 전달</b></div>${stagesOf(e).map(k=>`<label class="dvl"><input type="checkbox" data-st="${k}"${dv(e,k)?' checked':''}${ec.busy?' disabled':''}><span>${LABEL(e,k)}</span><em>${md(e[k])}</em></label>`).join('')}`}
-ed.onclick=ev=>{const b=ev.target.closest('button');if(!b||ec.t!=='date')return;
+function drawSt(){const e=EP.find(x=>x.n===ec.ep),h=handSt(e),row=(v,t)=>`<button type="button" data-v="${v}"${v===h?' aria-current="true"':''}>${t}${v===h?'<span aria-label="선택됨">✓</span>':''}</button>`;
+ ed.setAttribute('aria-label',ec.ep+' 상태 고르기');
+ ed.innerHTML=`<div class="edh"><b>${ec.ep} 상태</b></div>${row('',`<span class="au">자동 ${stTag(e,autoSt(e))}</span>`)}<hr>${stsOf(e).map(k=>row(k,stTag(e,k))).join('')}`}
+async function saveSt(ep,st){const e=EP.find(x=>x.n===ep);closeEd();
+ await act('status',{ep,st,base:autoSt(e)},`${ep} 상태: ${st?stName(e,st):'자동'}`);
+ [...document.querySelectorAll('[data-ed="st"]')].find(c=>c.dataset.ep===ep&&c.offsetParent)?.focus({preventScroll:true})}
+ed.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
+ if(ec.t==='st')return b.dataset.v===handSt(EP.find(x=>x.n===ec.ep))?closeEd(1):saveSt(ec.ep,b.dataset.v);
+ if(ec.t!=='date')return;
  if(b.dataset.m){const [y,m]=ec.m.split('-').map(Number);ec.m=new Date(Date.UTC(y,m-1+ +b.dataset.m,1)).toISOString().slice(0,7);drawCal();ed.querySelector(`[data-m="${b.dataset.m}"]:not(:disabled),[data-m]:not(:disabled)`)?.focus({preventScroll:true});return placeEd()}
  const {ep,k,eps}=ec,e=EP.find(x=>x.n===ep),d=b.dataset.d;
  if(d===dateOf(e,k))return closeEd(1);
@@ -303,6 +339,7 @@ ed.onchange=async ev=>{const c=ev.target.closest('[data-st]');if(!c)return;const
  await act('deliver',{ep:o.ep,stage,on},`${o.ep} ${LABEL(e,stage)} 전달 ${on?'완료':'취소'}`);
  o.busy=false;if(ec!==o)return;if(!ecell())return closeEd();drawDv();placeEd();ed.querySelector(`[data-st="${stage}"]`).focus({preventScroll:true})};
 ed.onkeydown=ev=>{if(ev.key==='Escape')return closeEd(1);
+ if(ec.t==='st'&&(ev.key==='ArrowDown'||ev.key==='ArrowUp')){ev.preventDefault();const l=[...ed.querySelectorAll('button')];l[(l.indexOf(document.activeElement)+(ev.key==='ArrowDown'?1:-1)+l.length)%l.length].focus();return}
  const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[ev.key],d=document.activeElement.dataset.d;if(!step||!d)return;
  ev.preventDefault();const q=clamp(D(d)+step,S,LASTDAY),n=iso(q);if(n.slice(0,7)!==ec.m){ec.m=n.slice(0,7);drawCal(n);placeEd()}else ed.querySelector(`[data-d="${n}"]`).focus({preventScroll:true})};
 document.addEventListener('pointerdown',ev=>{if(!ed.contains(ev.target)&&!ev.target.closest('[data-ed]'))closeEd()});
@@ -311,14 +348,16 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ed]');if
  if(ec&&ec.t===t&&ec.ep===ep&&ec.k===k)return closeEd(1);openEd(t,ep,k)});
 
 // 보기 방식: 고른 것을 이 브라우저에 기억한다
-let view='cal';try{if(localStorage.getItem('em24_view')==='table')view='table'}catch(e){}
-function showView(){const c=view==='cal';box.hidden=!c;$('tbox').hidden=c;$('jump').hidden=!c;$('lg').hidden=!c;
+let view='table';try{if(localStorage.getItem('em24_view2')==='cal')view='cal'}catch(e){}
+function showView(){const c=view==='cal';box.hidden=!c;$('tbox').hidden=$('kl').hidden=c;$('jump').hidden=!c;$('lg').hidden=!c;
  $('vw').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view))}
-$('vw').onclick=e=>{const b=e.target.closest('button');if(!b)return;closePop();closeEd();view=b.dataset.v;try{localStorage.setItem('em24_view',view)}catch(x){}showView()};
+$('vw').onclick=e=>{const b=e.target.closest('button');if(!b)return;closePop();closeEd();view=b.dataset.v;try{localStorage.setItem('em24_view2',view)}catch(x){}showView();toNow()};
 
 // ───── 화면 전환 ─────
-let tab=(location.hash||'').slice(1);if(!NAV.some(x=>x[0]===tab))tab='home';
+let tab=(location.hash||'').slice(1);if(!NAV.some(x=>x[0]===tab))tab=NAV[0][0];
 let fbEp=null,planSeen=false;
+// 달력을 처음 볼 때 오늘 근처로 옮긴다
+const toNow=()=>{if(planSeen||view!=='cal')return;planSeen=true;if(today>S+3)go(today-3)};
 // 두 페이지 모두 로그인해야 보인다. 대시보드는 PD·PM만
 function gate(){
  if(PAGE==='dash'){
@@ -340,7 +379,7 @@ function draw(){
   +(PAGE==='editor'?(mgr()?`<a href="../dashboard/">대시보드</a>`:''):`<a href="../editors/">편집자 페이지</a>`)
   +(me?'<button type="button" data-logout>로그아웃</button>':'<button type="button" data-login>로그인</button>');
  if(g)return;
- ({home:PAGE==='dash'?drawDash:drawMine,fb:drawFb,guide:drawGuide,files:drawFiles,acct:drawAcct,plan:()=>{if(!planSeen){planSeen=true;if(today>S+3)go(today-3)}}})[tab]();
+ ({home:drawMine,fb:drawFb,guide:drawGuide,files:drawFiles,acct:drawAcct,plan:()=>{if(!dr)paintPlan();toNow()}})[tab]();
 }
 function show(t){closeEd();closeMenu();flush();tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}draw();scrollTo(0,0)}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
@@ -353,29 +392,7 @@ document.addEventListener('click',e=>{
 // ───── 공통 계산 ─────
 const mineEps=()=>me?EP.filter(e=>ROLES.some(([k])=>(A[e.n]||{})[k]===me.name)).map(e=>e.n):[];
 const openFb=()=>{const m=mgr()?null:mineEps();return todos().filter(x=>!x.done_at&&(!m||m.includes(x.ep)))};
-const stagesOf=e=>DSTAGE.filter(k=>e[k]);
-const dv=(e,k)=>DV[e.n+'|'+k];
-const lateOf=e=>stagesOf(e).filter(k=>D(e[k])<today&&!dv(e,k));
-const nextOf=e=>stagesOf(e).find(k=>D(e[k])>=today&&!dv(e,k));
 const mustBox=()=>!G.must.length?'':`<div class="callout red"><b>광고주가 특히 보는 것</b><ul>${G.must.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
-
-// ───── 대시보드: 현황 ─────
-function drawDash(){
- $('v-home').innerHTML=`<h1>이마트24 시즌2 현황</h1>
- <h2>회차별 현황</h2>
- <div class="scroll"><table class="nt nw"><thead><tr><th>회차</th>${th('who','컷')}${th('who','후반')}${th('date','지금 단계')}${th('check','전달')}${th('fb','피드백')}${th('date','발행')}</tr></thead><tbody>
- ${EP.map((e,i)=>{const l=lateOf(e),n=nextOf(e),fb=todos().filter(x=>x.ep===e.n),op=fb.filter(x=>!x.done_at).length,st=stagesOf(e);
-  // 촬영이 끝나고 종편(후반 마지막 차수)이 아직인, 진행 중인 회차만 연노랑으로 깐다
-  const pre=D(e.shoot)>=today,fin=D(e.pub)<today||!!dv(e,st.filter(k=>k.startsWith('post')).pop());
-  const now=pre?'촬영전':D(e.pub)<today?'<span class="dim">발행 완료</span>':l.length?`<span class="bad">${LABEL(e,l[0])} 늦음 (${md(e[l[0]])})</span>`:n?`${LABEL(e,n)} ${full(e[n])} <span class="dim">${dd(e[n])}</span>`:'<span class="dim">전달 끝, 발행 대기</span>';
-  // 지금 단계 칸에서 고치는 날짜
-  const nk=pre?'shoot':D(e.pub)<today?'':l[0]||n;
-  return `<tr class="${pre||fin?'':'doing'}"><th><i class="tag c${i%3}"></i>${e.n}</th><td class="pc">${pick(e,'cut')}</td><td class="pc">${pick(e,'post')}</td><td class="ec">${nk?dcell(e,nk,now):`<span class="cel off">${now}</span>`}</td>
-  <td class="ec"><button type="button" class="cel" data-ed="dv" data-ep="${e.n}" aria-haspopup="dialog" aria-expanded="false"><span class="dots" role="img" aria-label="전달 ${st.filter(k=>dv(e,k)).length}/${st.length}">${st.map(k=>`<i class="${dv(e,k)?'done':D(e[k])<today?'late':k===n?'cur':''}" title="${LABEL(e,k)} ${md(e[k])}${dv(e,k)?' 전달 완료':''}"></i>`).join('')}</span></button></td>
-  <td class="ec"><button type="button" class="cel go" data-go="fb" data-ep="${e.n}">${fb.length?(op?`<b>${op}</b>건 남음 <span class="dim">/ ${fb.length}</span>`:`<span class="ok">${fb.length}건 모두 반영</span>`):'<span class="dim">없음</span>'}</button></td><td class="ec">${dcell(e,'pub',full(e.pub))}</td></tr>`}).join('')}
- </tbody></table></div>
- <div class="keyline"><span><span class="dots"><i class="done"></i></span>전달 완료</span><span><span class="dots"><i class="cur"></i></span>다음 마감</span><span><span class="dots"><i class="late"></i></span>마감 지남</span></div>`;
-}
 
 // ───── 편집자: 내 작업 ─────
 let dvOpen=null;
@@ -395,12 +412,12 @@ function drawMine(){
   </div>`}).join('')}`;
  const i=$('v-home').querySelector('[data-url]');if(i)i.focus();
 }
-$('v-home').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(PAGE==='editor')$('v-home').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.dv){dvOpen=d.dv;drawMine()}
  else if(d.send){const [ep,stage]=d.send.split('|'),url=$('v-home').querySelector('[data-url]').value.trim();
   if(url&&!/^https?:\/\/\S+$/.test(url))return say('링크는 http로 시작하는 주소만 넣을 수 있어요',1);dvOpen=null;act('deliver',{ep,stage,on:true,url},`${ep} ${STAGE[stage]} 전달 완료로 표시했어요`)}
  else if(d.undo){const [ep,stage]=d.undo.split('|');act('deliver',{ep,stage,on:false},'전달 표시를 취소했어요')}});
-$('v-home').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.url&&!e.isComposing)$('v-home').querySelector('[data-send]').click()});
+if(PAGE==='editor')$('v-home').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.url&&!e.isComposing)$('v-home').querySelector('[data-send]').click()});
 
 // ───── 피드백: 회차·차수마다 한 페이지, 한 줄이 한 블록 ─────
 // 블록 kind: todo 체크할 피드백, text 글, h 제목, img 사진(body는 캡션)
