@@ -131,9 +131,7 @@ const got=(e,k)=>!!dv(e,k)||(BARS.includes(k)&&rank(stOf(e))>=rank(k));
 // 촬영이 끝나고 후반 마지막 차수가 아직인 회차
 const doing=e=>{const k=stOf(e);return k!=='pre'&&k!=='pub'&&k!==BARS.filter(b=>e[b]).pop()};
 const stTag=(e,k)=>`<span class="stt ${k==='pre'||k==='pub'?'t0':k==='shot'||k==='give'?'t1':k.endsWith('f')?'t3':'t2'}">${stName(e,k)}</span>`;
-// 전달 완료는 그 단계 담당자가 표시한다. 편집자 페이지에서는 상태를 누르면 열린다
-const canDv=(e,k)=>mgr()||!!me&&(A[e.n]||{})[roleOf(k)]===me.name;
-const stBtn=(e,cls)=>PAGE==='editor'&&stagesOf(e).some(k=>canDv(e,k))?`<button type="button" class="${cls}" data-ed="dv" data-ep="${e.n}" aria-haspopup="dialog" aria-expanded="false" aria-label="${e.n} 전달 표시: ${stName(e,stOf(e))}">${stTag(e,stOf(e))}</button>`:PAGE==='dash'?`<button type="button" class="${cls}" data-ed="st" data-ep="${e.n}" aria-haspopup="dialog" aria-expanded="false" aria-label="${e.n} 상태 바꾸기: ${stName(e,stOf(e))}">${stTag(e,stOf(e))}</button>`:`<span class="${cls} off">${stTag(e,stOf(e))}</span>`;
+const stBtn=(e,cls)=>PAGE==='dash'?`<button type="button" class="${cls}" data-ed="st" data-ep="${e.n}" aria-haspopup="dialog" aria-expanded="false" aria-label="${e.n} 상태 바꾸기: ${stName(e,stOf(e))}">${stTag(e,stOf(e))}</button>`:`<span class="${cls} off">${stTag(e,stOf(e))}</span>`;
 
 // 화면에 보일 회차. 편집자 페이지에서는 일정, 피드백, 회차 페이지 모두 로그인한 사람이 컷이나 후반을 맡은 회차만
 const planEps=()=>PAGE==='dash'?EP:EP.filter(e=>me&&['cut','post'].some(k=>(A[e.n]||{})[k]===me.name));
@@ -336,9 +334,9 @@ $('g').addEventListener('pointerup',ev=>{if(!dr||ev.pointerId!==dr.id)return;
  const {k,eps,v,now,old}=endDrag();if(v.s===now.s&&v.d===now.d)return setX(eps,k,old);
  saveDates(eps,k,v,old)});
 
-// ───── 칸 눌러서 고치기: 날짜는 달력, 상태는 고르기, 편집자는 전달 표시 ─────
+// ───── 칸 눌러서 고치기: 날짜는 달력, 상태는 고르기 ─────
 const ed=document.createElement('div');ed.className='pop ed2';ed.hidden=true;ed.setAttribute('role','dialog');document.body.append(ed);
-let ec=null; // 열려 있는 칸 {t:date|st|dv, ep, k, eps, m:보는 달, y, x, busy}
+let ec=null; // 열려 있는 칸 {t:date|st, ep, k, eps, m:보는 달, y, x, busy}
 const ecell=()=>ec&&[...document.querySelectorAll('[data-ed]')].find(b=>b.dataset.ed===ec.t&&b.dataset.ep===ec.ep&&(b.dataset.k||'')===ec.k&&b.offsetParent);
 function closeEd(back){if(!ec)return;const c=ecell();ec=null;ed.hidden=true;if(c){c.setAttribute('aria-expanded','false');if(back)c.focus({preventScroll:true})}}
 function placeEd(){const c=ecell();if(!c)return closeEd();c.setAttribute('aria-expanded','true');
@@ -347,7 +345,7 @@ function placeEd(){const c=ecell();if(!c)return closeEd();c.setAttribute('aria-e
  ed.style.top=Math.max(8,r.bottom+4+hh>innerHeight?(r.top-4-hh>0?r.top-4-hh:innerHeight-hh-8):r.bottom+4)+'px'}
 function openEd(t,ep,k){closePop();closeEd();const e=EP.find(x=>x.n===ep);
  ec={t,ep,k,eps:k==='shoot'?SH.find(o=>o.n.includes(ep)).n.slice():[ep]};ed.hidden=false;
- if(t==='date'){ec.m=dateOf(e,k).slice(0,7);drawCal(dateOf(e,k))}else if(t==='dv')drawDv();else{drawSt();ed.querySelector('[aria-current]')?.focus({preventScroll:true})}
+ if(t==='date'){ec.m=dateOf(e,k).slice(0,7);drawCal(dateOf(e,k))}else{drawSt();ed.querySelector('[aria-current]')?.focus({preventScroll:true})}
  placeEd()}
 const LASTDAY=S+DAYS-1;
 function drawCal(focus){const e=EP.find(x=>x.n===ec.ep),sel=dateOf(e,ec.k),[y,m]=ec.m.split('-').map(Number),a=D(ec.m+'-01'),n=new Date(Date.UTC(y,m,0)).getUTCDate(),t=ec.eps.join('·')+' '+LABEL(e,ec.k);
@@ -359,23 +357,11 @@ function drawCal(focus){const e=EP.find(x=>x.n===ec.ep),sel=dateOf(e,ec.k),[y,m]
 function drawSt(){const e=EP.find(x=>x.n===ec.ep),h=handSt(e),row=(v,t)=>`<button type="button" data-v="${v}"${v===h?' aria-current="true"':''}>${t}${v===h?'<span aria-label="선택됨">✓</span>':''}</button>`;
  ed.setAttribute('aria-label',ec.ep+' 상태 고르기');
  ed.innerHTML=`<div class="edh"><b>${ec.ep} 상태</b></div>${row('',`<span class="au">자동 ${stTag(e,autoSt(e))}</span>`)}<hr>${stsOf(e).map(k=>row(k,stTag(e,k))).join('')}`}
-// add: 전달 링크를 적는 중인 단계
-function drawDv(add){const e=EP.find(x=>x.n===ec.ep);ed.setAttribute('aria-label',ec.ep+' 전달 표시');
- ed.innerHTML=`<div class="edh"><b>${ec.ep} 전달</b></div>${stagesOf(e).map(k=>{const v=dv(e,k),ok=got(e,k),my=canDv(e,k);
-  return `<div class="dl"><b>${LABEL(e,k)}</b><span class="${!ok&&D(e[k])<today?'bad':'dim'}">${full(e[k])}</span><span class="r">${v&&v.url?`<a href="${esc(v.url)}" target="_blank" rel="noopener">링크</a>`:''}${ok?'<span class="ok">완료</span>':''}${
-   !my?'':v?`<button type="button" class="btn sm txt" data-undo="${k}">취소</button>`:ok||add===k?'':`<button type="button" class="btn sm" data-dv="${k}">전달 완료</button>`}</span>${
-   add===k?`<div class="in"><input placeholder="전달 링크 (없으면 비워두기)" aria-label="전달 링크" data-url="${k}"><button type="button" class="btn sm pri" data-send="${k}">확인</button></div>`:''}</div>`}).join('')}`;
- ed.querySelector(add?'input':'button')?.focus({preventScroll:true})}
-async function saveDv(stage,on){const ep=ec.ep,url=on?ed.querySelector('input').value.trim():'';
- if(url&&!/^https?:\/\/\S+$/.test(url))return say('링크는 http로 시작하는 주소만 넣을 수 있어요',1);
- closeEd();await act('deliver',{ep,stage,on,url},on?`${ep} ${STAGE[stage]} 전달 완료로 표시했어요`:'전달 표시를 취소했어요');
- [...document.querySelectorAll('[data-ed="dv"]')].find(c=>c.dataset.ep===ep&&c.offsetParent)?.focus({preventScroll:true})}
 async function saveSt(ep,st){const e=EP.find(x=>x.n===ep);closeEd();
  await act('status',{ep,st,base:autoSt(e)},`${ep} 상태: ${st?stName(e,st):'자동'}`);
  [...document.querySelectorAll('[data-ed="st"]')].find(c=>c.dataset.ep===ep&&c.offsetParent)?.focus({preventScroll:true})}
 ed.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
  if(ec.t==='st')return b.dataset.v===handSt(EP.find(x=>x.n===ec.ep))?closeEd(1):saveSt(ec.ep,b.dataset.v);
- if(ec.t==='dv'){const {dv:a,send,undo}=b.dataset;if(a){drawDv(a);placeEd()}else saveDv(send||undo,!!send);return}
  if(ec.t!=='date')return;
  if(b.dataset.m){const [y,m]=ec.m.split('-').map(Number);ec.m=new Date(Date.UTC(y,m-1+ +b.dataset.m,1)).toISOString().slice(0,7);drawCal();ed.querySelector(`[data-m="${b.dataset.m}"]:not(:disabled),[data-m]:not(:disabled)`)?.focus({preventScroll:true});return placeEd()}
  const {ep,k,eps}=ec,e=EP.find(x=>x.n===ep),d=b.dataset.d;
@@ -385,7 +371,6 @@ ed.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
  closeEd();setX(eps,k,Object.fromEntries(eps.map(n=>[n,v])));saveDates(eps,k,v,old);
  [...document.querySelectorAll('[data-ed="date"]')].find(c=>c.dataset.ep===ep&&c.dataset.k===k&&c.offsetParent)?.focus({preventScroll:true})};
 ed.onkeydown=ev=>{if(ev.key==='Escape')return closeEd(1);
- if(ec.t==='dv'){if(ev.key==='Enter'&&ev.target.dataset.url&&!ev.isComposing){ev.preventDefault();saveDv(ev.target.dataset.url,true)}return}
  if(ec.t==='st'&&(ev.key==='ArrowDown'||ev.key==='ArrowUp')){ev.preventDefault();const l=[...ed.querySelectorAll('button')];l[(l.indexOf(document.activeElement)+(ev.key==='ArrowDown'?1:-1)+l.length)%l.length].focus();return}
  const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[ev.key],d=document.activeElement.dataset.d;if(!step||!d)return;
  ev.preventDefault();const q=clamp(D(d)+step,S,LASTDAY),n=iso(q);if(n.slice(0,7)!==ec.m){ec.m=n.slice(0,7);drawCal(n);placeEd()}else ed.querySelector(`[data-d="${n}"]`).focus({preventScroll:true})};
