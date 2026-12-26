@@ -197,8 +197,10 @@ let checking=!!tok;
 const keep=t=>{tok=t;try{t?localStorage.setItem('em24_s',t):localStorage.removeItem('em24_s')}catch(e){}};
 let sayT;const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(bad?' bad':'');clearTimeout(sayT);if(t!=='저장 중')sayT=setTimeout(()=>$('msg').textContent='',bad?7000:3500)};
 // 읽기와 쓰기 모두 emart24 함수(로그인)를 거친다
+// DB가 아일랜드(eu-west-1)에 있어서 함수도 그 옆에서 돌린다. 서울에서 돌면 DB를 여러 번 오가느라 3초씩 걸린다.
+// text/plain은 브라우저가 본 요청 전에 보내는 확인 요청(OPTIONS)을 없애려는 것. 서버는 형식과 상관없이 JSON으로 읽는다
 async function call(a,body={},keepalive=false){
- const r=await fetch(API+'/functions/v1/emart24',{method:'POST',keepalive,headers:{'Content-Type':'application/json'},body:JSON.stringify({a,t:tok,...body})});
+ const r=await fetch(API+'/functions/v1/emart24'+(a==='login'?'':'?forceFunctionRegion=eu-west-1'),{method:'POST',keepalive,headers:{'Content-Type':'text/plain'},body:JSON.stringify({a,t:tok,...body})});
  const j=await r.json().catch(()=>({}));if(r.ok)return j;
  throw Object.assign(Error(r.status===401&&a!=='login'?'auth':'save'),{text:j.error,status:r.status});
 }
