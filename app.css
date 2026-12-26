@@ -268,12 +268,12 @@ td.pc:has(button.pk){cursor:pointer}td.pc:has(button.pk):hover{box-shadow:inset 
 .gda{box-shadow:0 -3px 0 #2383e2!important}.gdb{box-shadow:0 3px 0 #2383e2!important}
 /* 일정과 같은 폭으로 넓게 쓰는 화면들 */
 #v-fb,#v-guide,#v-files,#v-acct{font-size:16px}
-#v-guide .callout{padding:20px 24px;margin:0}.callout li{margin:4px 0}
+.callout li{margin:4px 0}
 #v-guide{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 #v-guide h1{margin:0}#v-guide>*{min-width:0}
-#v-guide>h2{margin:24px 0 -4px}#v-guide>details{margin-top:-20px}#v-guide>h2+details{margin-top:0}
+#v-guide>details{margin-top:-20px}#v-guide>.gtop+details{margin-top:0}
 #v-guide details.tg2>summary{padding:14px 4px}#v-guide details.tg2>div{max-width:1100px;padding-bottom:24px}
-#v-guide .bl li{margin:8px 0}#v-guide .callout li{margin:4px 0}#v-guide .nt{font-size:15px}.nt th,.nt td{padding:11px 16px}
+#v-guide .bl li{margin:8px 0}#v-guide .nt{font-size:15px}.nt th,.nt td{padding:11px 16px}
 #v-guide .gbar{margin:0}
 #v-fb .pills{gap:8px;margin-bottom:20px}#v-fb .pills button{height:36px;padding:0 15px;font-size:14px}
 #v-fb .tabs button{height:44px;padding:0 14px;font-size:15px}
@@ -284,11 +284,7 @@ td.pc:has(button.pk){cursor:pointer}td.pc:has(button.pk):hover{box-shadow:inset 
 @media(min-width:901px){
 .prop{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:4px 32px;margin-bottom:36px}.prop>div{grid-template-columns:96px minmax(0,1fr)}
 }
-@media(min-width:1200px){
-#v-guide{grid-template-columns:repeat(2,minmax(0,1fr))}#v-guide>:not(.callout){grid-column:1/-1}
-#v-guide>.callout:not(:has(~.callout)):not(.callout~.callout){grid-column:1/-1}
-}
-@media(max-width:900px){#v-acct .nt{display:block;overflow-x:auto}#v-fb .pills button{height:40px}#v-guide .callout{padding:16px}#v-fb .hdl{top:auto}}
+@media(max-width:900px){#v-acct .nt{display:block;overflow-x:auto}#v-fb .pills button{height:40px}#v-fb .hdl{top:auto}}
 /* 자료 */
 .asg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;align-items:start}
 .asc{border:1px solid var(--line);border-radius:8px;padding:16px;min-height:220px;min-width:0}.asc.on{border-color:#2383e2;box-shadow:0 0 0 1px #2383e2}

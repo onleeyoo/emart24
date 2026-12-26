@@ -3,7 +3,7 @@
 const PAGE=document.body.dataset.page==='editor'?'editor':'dash';
 const $=i=>document.getElementById(i);
 // 편집 가이드. 내용은 서버(emart24_guide)에 있고 로그인하면 받아온다. 고치는 건 편집 가이드 화면에서 한다
-let G={rev:0,must:[],concept:[],sections:[]};
+let G={rev:0,sections:[]};
 
 // ───── 일정 데이터 ─────
 // 일정이 바뀌면 여기 날짜만 고치면 타임라인·카드·표가 함께 바뀝니다
@@ -421,7 +421,6 @@ document.addEventListener('click',e=>{
 
 // ───── 공통 계산 ─────
 const mineEps=()=>me?EP.filter(e=>ROLES.some(([k])=>(A[e.n]||{})[k]===me.name)).map(e=>e.n):[];
-const mustBox=()=>!G.must.length?'':`<div class="callout red"><b>편집할 때 꼭 신경 써야 하는 것</b><ul>${G.must.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
 
 // ───── 피드백: 회차·차수마다 한 페이지, 한 줄이 한 블록 ─────
 // 새 줄은 글이고 필요할 때만 체크리스트로 바꾼다. 기획안과 소스도 같은 방식이다
@@ -730,11 +729,12 @@ function cleanHtml(html){
  walk(src,out);return out.innerHTML.trim();
 }
 // 서버에서 받은 가이드. 고치는 중인 화면은 건드리지 않는다
+// 저장할 때 보내는 must·concept은 예전 위쪽 두 칸 자리. 지금은 비워 둔다(서버가 빈 목록을 받는다)
 let gEd=null,gRev=null;
-function setGuide(g){const l=a=>(a||[]).map(cleanHtml);if(!g)GF={};g=g||{rev:0};
+function setGuide(g){if(!g)GF={};g=g||{rev:0};
  // 서명 주소는 12시간짜리라 6시간이 지나면 새 것으로 바꾼다
  Object.entries(g.files||{}).forEach(([p,u])=>{if(!GF[p]||Date.now()-GF[p].at>216e5)GF[p]={u,at:Date.now()}});
- G={rev:g.rev,must:l(g.must),concept:l(g.concept),sections:(g.sections||[]).map(s=>({t:s.t,open:!!s.open,h:cleanHtml(s.h)}))};decoFigs()}
+ G={rev:g.rev,sections:(g.sections||[]).map(s=>({t:s.t,open:!!s.open,h:cleanHtml(s.h)}))};decoFigs()}
 // ── 올린 자료(사진·파일) ──
 let GF={},upN=0;
 const GMAX=50*1048576,sizeT=n=>n<1048576?Math.max(1,Math.round(n/1024))+'KB':(n/1048576).toFixed(n<10485760?1:0)+'MB';
@@ -768,7 +768,7 @@ async function gPut(html,at,title){
   const secs=G.sections.map(s=>({...s}));let i=title==null?-1:secs[at.i]&&secs[at.i].t===title?at.i:secs.findIndex(s=>s.t===title);
   if(i<0)i=secs.findIndex(s=>s.t===GNEW);if(i<0)i=secs.push({t:GNEW,open:true,h:''})-1;
   const d=document.createElement('div'),e=document.createElement('div');d.innerHTML=secs[i].h;e.innerHTML=html;const c=d.children[at.k]||null;[...e.childNodes].forEach(x=>d.insertBefore(x,c));secs[i].h=d.innerHTML;
-  try{const j=await call('guide_save',{rev:G.rev,must:G.must,concept:G.concept,sections:secs});gOpen[secs[i].t]=true;setGuide(j.guide);draw();return}
+  try{const j=await call('guide_save',{rev:G.rev,must:[],concept:[],sections:secs});gOpen[secs[i].t]=true;setGuide(j.guide);draw();return}
   // 그 사이 다른 사람이 저장했으면 최신 내용을 받아서 다시 얹는다
   catch(x){if(x.status!==409||n>3)throw x;setGuide((await call('me')).guide)}}
 }
@@ -816,16 +816,13 @@ addEventListener('beforeunload',e=>{if(upN)e.preventDefault()});
 // 체크 목록은 보는 화면에서만 체크박스를 붙인다
 function withChecks(h){const d=document.createElement('div');d.innerHTML=h;
  d.querySelectorAll('ul.ck>li').forEach(li=>{const w=document.createElement('label'),i=document.createElement('input'),sp=document.createElement('span');i.type='checkbox';sp.append(...li.childNodes);w.append(i,sp);li.append(w)});return d.innerHTML}
-const lis=a=>`<ul class="bl">${(a.length?a:['<br>']).map(x=>`<li>${x}</li>`).join('')}</ul>`;
-const secEd=s=>`<div class="gsec" data-open="${s.open?1:''}"><div class="gsh"><input value="${esc(s.t)}" maxlength="100" placeholder="제목" aria-label="제목"><button type="button" class="btn sm txt" data-g="up" aria-label="위로">↑</button><button type="button" class="btn sm txt" data-g="down" aria-label="아래로">↓</button><button type="button" class="btn sm txt warn" data-g="rm">지우기</button></div><div class="ge" contenteditable="true" role="textbox" aria-multiline="true" aria-label="내용">${s.h||'<p><br></p>'}</div></div>`;
+const secEd=s=>`<div class="gsec" data-so="${s.open?1:''}"><div class="gsh"><input value="${esc(s.t)}" maxlength="100" placeholder="제목" aria-label="제목"><button type="button" class="btn sm txt" data-g="up" aria-label="위로">↑</button><button type="button" class="btn sm txt" data-g="down" aria-label="아래로">↓</button><button type="button" class="btn sm txt warn" data-g="rm">지우기</button></div><div class="ge" contenteditable="true" role="textbox" aria-multiline="true" aria-label="내용">${s.h||'<p><br></p>'}</div></div>`;
 let gOpen={}; // 내가 펼치거나 접은 항목은 다시 그려도 그대로 둔다
 $('v-guide').addEventListener('toggle',e=>{if(e.target.matches('details.tg2'))gOpen[e.target.dataset.t]=e.target.open},true);
 function drawGuide(){
  if(gEd||gRev===G.rev+'|'+mgr())return;gRev=G.rev+'|'+mgr();
  $('v-guide').innerHTML=`<div class="gtop"><h1>편집 가이드</h1>${mgr()&&G.rev?'<button type="button" class="btn" data-g="edit">수정</button>':''}</div>
- ${mustBox()}
- ${G.concept.length?`<div class="callout"><b>시즌2 컨셉</b><ul>${G.concept.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
- <h2>가이드</h2>${G.sections.map(s=>`<details class="tg2" data-t="${esc(s.t)}"${gOpen[s.t]??s.open?' open':''}><summary>${esc(s.t)}</summary><div>${withChecks(s.h)}</div></details>`).join('')}`;
+ ${G.sections.map(s=>`<details class="tg2" data-t="${esc(s.t)}"${gOpen[s.t]??s.open?' open':''}><summary>${esc(s.t)}</summary><div>${withChecks(s.h)}</div></details>`).join('')}`;
  decoFigs();
 }
 function editGuide(){
@@ -833,27 +830,19 @@ function editGuide(){
  const tb=[['b','굵게'],['h','소제목'],['ul','글머리'],['ck','체크'],['a','링크'],['row','표 줄 추가'],['rdel','표 줄 삭제']];
  $('v-guide').innerHTML=`<div class="gtop"><h1>편집 가이드</h1></div>
  <div class="gbar" role="toolbar" aria-label="편집 도구">${tb.map(([k,t])=>`<button type="button" class="btn sm txt" data-g="${k}">${t}</button>`).join('')}<span class="sp"></span><button type="button" class="btn sm" data-g="cancel">취소</button><button type="button" class="btn sm pri" data-g="save">저장</button></div>
- <div class="callout red"><b>편집할 때 꼭 신경 써야 하는 것</b><div class="ge" contenteditable="true" role="textbox" aria-multiline="true" aria-label="편집할 때 꼭 신경 써야 하는 것" id="gmust">${lis(G.must)}</div></div>
- <div class="callout"><b>시즌2 컨셉</b><div class="ge" contenteditable="true" role="textbox" aria-multiline="true" aria-label="시즌2 컨셉" id="gcon">${lis(G.concept)}</div></div>
- <h2>가이드</h2><div id="gsecs">${G.sections.map(secEd).join('')}</div><button type="button" class="btn" data-g="add">+ 항목 추가</button>`;
+ <div id="gsecs">${G.sections.map(secEd).join('')}</div><button type="button" class="btn" data-g="add">+ 항목 추가</button>`;
  try{document.execCommand('defaultParagraphSeparator',false,'p')}catch(e){}
  decoFigs();scrollTo(0,0);
 }
-// 목록 칸: 목록에서 빠져나온 문단도 한 줄로 친다
-function lines(el){const d=document.createElement('div'),r=[];d.innerHTML=cleanHtml(el.innerHTML);d.querySelectorAll('figure').forEach(x=>x.remove());let run='';
- const flush=()=>{if(run.trim())r.push(run.trim());run=''};
- d.childNodes.forEach(n=>{const t=n.nodeName;if(t==='UL'||t==='OL'){flush();[...n.children].forEach(li=>li.textContent.trim()&&r.push(li.innerHTML.trim()))}
-  else if(t==='P'||t==='H3'){flush();r.push(n.innerHTML.trim())}else if(t==='BR')flush();else if(t==='TABLE'){flush();n.querySelectorAll('tr').forEach(x=>{const v=[...x.cells].map(c=>c.innerHTML).join(' ').trim();if(v)r.push(v)})}else run+=n.outerHTML??esc(n.data)});
- flush();return r}
 const caret=()=>{const s=getSelection(),n=s.rangeCount?s.anchorNode:null,e=n&&(n.nodeType===1?n:n.parentElement);return e&&e.closest('#v-guide .ge')?e:null};
 async function saveGuide(b){
  if(upN)return say('파일이 다 올라간 다음에 저장해 주세요',1);
- const secs=[...$('gsecs').children].map(x=>({t:x.querySelector('input').value.trim(),open:!!x.dataset.open,h:cleanHtml(x.querySelector('.ge').innerHTML)})).filter(s=>s.t||s.h);
+ const secs=[...$('gsecs').children].map(x=>({t:x.querySelector('input').value.trim(),open:!!x.dataset.so,h:cleanHtml(x.querySelector('.ge').innerHTML)})).filter(s=>s.t||s.h);
  const no=secs.findIndex(s=>!s.t);if(no>=0){say('제목이 비어 있어요',1);[...$('gsecs').querySelectorAll('input')].find(i=>!i.value.trim())?.focus();return}
  const ge=$('v-guide').querySelectorAll('.ge,.gsh input');
  const lock=on=>{b.disabled=on;ge.forEach(x=>x.matches('input')?x.disabled=on:x.contentEditable=String(!on))};
  lock(true);say('저장 중');
- try{const j=await call('guide_save',{rev:gEd.rev,must:lines($('gmust')),concept:lines($('gcon')),sections:secs});gEd=null;setGuide(j.guide);draw();say('저장했어요')}
+ try{const j=await call('guide_save',{rev:gEd.rev,must:[],concept:[],sections:secs});gEd=null;setGuide(j.guide);draw();say('저장했어요')}
  catch(e){lock(false);fail(e);if(e.status===409)session()}// 취소하면 새로 저장된 내용이 보이게 받아 둔다
 }
 $('v-guide').addEventListener('mousedown',e=>{if(e.target.closest('.gbar button'))e.preventDefault()});// 누를 때 글자 선택이 풀리지 않게
