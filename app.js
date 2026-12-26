@@ -897,14 +897,17 @@ $('v-files').addEventListener('click',e=>{const b=e.target.closest('[data-ldel]'
 // ───── 계정 (PD·PM) ─────
 let acDel=null,delArm=null;
 function drawAcct(){
+ // 다른 탭에 다녀와서 다시 그려도 쓰던 이름과 비밀번호는 남긴다
+ const old=$('acf'),kept=old&&[old.elements.name.value,old.elements.password.value];
  $('v-acct').innerHTML=`<h1>편집자 계정</h1>
  <form class="form" id="acf"><div class="cols two"><label class="field">이름 (일정표 담당자 이름과 똑같이)<input name="name" required maxlength="20" autocomplete="off" list="acn"><datalist id="acn">${(people||[]).filter(n=>!AC.some(a=>a.name===n)).map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
   <label class="field">비밀번호 (4자 이상)<input name="password" type="password" required minlength="4" maxlength="100" autocomplete="new-password"></label></div>
   <div class="row"><button class="btn pri">계정 만들기</button></div></form>
  <h2>만든 계정</h2>${AC.length?`<table class="nt"><thead><tr><th>이름</th><th>만든 날</th><th>맡은 회차</th><th></th></tr></thead><tbody>${AC.map(a=>`<tr><th>${ptag(a.name)}</th><td>${md(a.created_at.slice(0,10))}</td><td>${EP.filter(e=>ROLES.some(([k])=>(A[e.n]||{})[k]===a.name)).map(e=>e.n).join(', ')||'<span class="dim">없음</span>'}</td>
   <td style="white-space:nowrap">${acDel===a.id?`<input type="password" placeholder="새 비밀번호" aria-label="${esc(a.name)} 새 비밀번호" minlength="4" autocomplete="new-password" data-npw="${a.id}" style="height:28px;border:1px solid #37352f33;border-radius:6px;padding:0 8px;width:140px"> <button type="button" class="btn sm" data-setpw="${a.id}">바꾸기</button>`:`<button type="button" class="btn sm txt" data-pw="${a.id}">비밀번호 바꾸기</button>`}<button type="button" class="btn sm txt warn" data-adel="${a.id}">${delArm==='a'+a.id?'정말 지우기':'지우기'}</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">아직 만든 계정이 없어요.</p>'}`;
+ if(kept)[$('acf').elements.name.value,$('acf').elements.password.value]=kept;
 }
-if(PAGE==='dash')$('v-acct').addEventListener('submit',async e=>{e.preventDefault();const fm=e.target,name=fm.name.value.trim();if(await act('acct_add',{name,password:fm.password.value},`${name} 계정을 만들었어요`))drawAcct()});
+if(PAGE==='dash')$('v-acct').addEventListener('submit',async e=>{e.preventDefault();const fm=e.target,name=fm.name.value.trim();if(await act('acct_add',{name,password:fm.password.value},`${name} 계정을 만들었어요`))$('acf').reset()});
 if(PAGE==='dash')$('v-acct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.pw){acDel=+d.pw;drawAcct();$('v-acct').querySelector('[data-npw]').focus()}
  else if(d.setpw){const v=$('v-acct').querySelector('[data-npw]').value;if(v.length<4)return say('비밀번호는 4자 이상이에요',1);acDel=null;act('acct_pw',{id:+d.setpw,password:v},'비밀번호를 바꿨어요')}
