@@ -73,11 +73,6 @@ input[type=checkbox]{width:16px;height:16px;margin:4px 0 0;flex:none;accent-colo
 .gate{max-width:420px;margin:12vh auto 0;text-align:center}.gate p{color:var(--sub);margin:8px 0 20px}.gate .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .empty{color:var(--mute);padding:20px 0}
 
-/* 전달 칸 */
-.dots{display:inline-flex;gap:3px;vertical-align:middle}
-.dots i{width:14px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 1.5px #37352f40}
-.dots i.done{background:#37352f;box-shadow:none}.dots i.late{background:var(--red);box-shadow:none}.dots i.cur{box-shadow:inset 0 0 0 2px #37352f}
-.keyline{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin:8px 0 0}.keyline .dots{margin-right:4px}
 /* 내 작업 */
 .job{border:1px solid var(--line);border-radius:8px;margin:12px 0;overflow:hidden}
 .job>header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--soft);flex-wrap:wrap}
@@ -247,8 +242,7 @@ td.pc:has(button.pk){cursor:pointer}td.pc:has(button.pk):hover{box-shadow:inset 
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center}.cal i{font-style:normal;font-size:12px;color:var(--mute);line-height:26px}
 .pop .cal button{width:auto;min-height:34px;padding:0;justify-content:center}.pop .cal .r{color:var(--red)}.pop .cal .td{box-shadow:inset 0 0 0 1px #37352f40}
 .pop .cal button[aria-current]{background:#2383e2;color:#fff;font-weight:600}.ed2 button:disabled{opacity:.3;cursor:default;background:none}
-.dvl{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 6px;border-radius:6px;cursor:pointer;font-size:14px}.dvl:hover{background:var(--off)}.pop .dvl input{width:16px;height:16px;margin:0;padding:0}.dvl em{margin-left:auto;font-style:normal;font-size:13px;color:var(--mute)}
-@media(max-width:900px){.dvl,.pop .cal button{min-height:40px}}
+@media(max-width:900px){.pop .cal button{min-height:40px}}
 /* 편집 가이드 고치기 */
 .gtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .gbar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:4px;background:#fff;border-bottom:1px solid var(--line);padding:8px 0;margin-bottom:12px}.gbar .sp{margin-left:auto}

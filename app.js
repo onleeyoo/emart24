@@ -56,7 +56,7 @@ applyDates();
 
 // ───── 화면 틀 ─────
 // 표 머리글 아이콘
-const IC={st:'<circle cx="8" cy="8" r="5.75"/><path d="M5.5 8.25l1.75 1.75 3.25-3.5"/>',who:'<circle cx="8" cy="5" r="2.75"/><path d="M2.75 13.5c.5-2.75 2.5-4.25 5.25-4.25s4.75 1.5 5.25 4.25"/>',date:'<rect x="2.25" y="3.25" width="11.5" height="10.5" rx="1.5"/><path d="M2.25 6.75h11.5M5.25 1.75v3M10.75 1.75v3"/>',check:'<rect x="2.25" y="2.25" width="11.5" height="11.5" rx="2"/><path d="M5 8.25l2 2 4-4.5"/>',fb:'<path d="M2.25 3.25h11.5v8H7.5l-3 2.5v-2.5H2.25z"/>'};
+const IC={st:'<circle cx="8" cy="8" r="5.75"/><path d="M5.5 8.25l1.75 1.75 3.25-3.5"/>',who:'<circle cx="8" cy="5" r="2.75"/><path d="M2.75 13.5c.5-2.75 2.5-4.25 5.25-4.25s4.75 1.5 5.25 4.25"/>',date:'<rect x="2.25" y="3.25" width="11.5" height="10.5" rx="1.5"/><path d="M2.25 6.75h11.5M5.25 1.75v3M10.75 1.75v3"/>',fb:'<path d="M2.25 3.25h11.5v8H7.5l-3 2.5v-2.5H2.25z"/>'};
 const th=(k,t)=>`<th><span class="hd"><svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>${t}</span></th>`;
 const NAV=PAGE==='dash'?[['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료'],['acct','계정']]
  :[['home','내 작업'],['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료']];
@@ -71,8 +71,7 @@ ${NAV.map(([k])=>`<section id="v-${k}" class="view${k==='plan'?' wide':''}" hidd
 $('v-plan').innerHTML=`<h1>${PLAN}</h1>
 <p class="empty" id="pnone" hidden>아직 맡은 회차가 없어요.</p>
 <div class="bartop"><span class="vw" id="vw" role="group" aria-label="보기 방식"><button type="button" data-v="table">표로 보기</button><button type="button" data-v="cal">달력으로 보기</button></span><span id="jump"></span></div>
-<div class="box" id="tbox" hidden tabindex="0" aria-label="전체 일정표"><table><thead><tr><th>회차</th>${th('st','상태')}${['컷','후반','PM'].map(t=>th('who',t)).join('')}${th('check','전달')}${th('fb','피드백')}${['촬영','촬영본 전달','컷편 1차','컷편 2차','후반 1차','후반 2차','후반 3차','숏폼 구간제안','썸네일','숏폼 1차','롱폼 발행','숏폼 발행 1','숏폼 발행 2'].map(t=>th('date',t)).join('')}</tr></thead><tbody id="tb"></tbody></table></div>
-<div class="keyline" id="kl"><span><span class="dots"><i class="done"></i></span>전달 완료</span><span><span class="dots"><i class="cur"></i></span>다음 마감</span><span><span class="dots"><i class="late"></i></span>마감 지남</span></div>
+<div class="box" id="tbox" hidden tabindex="0" aria-label="전체 일정표"><table><thead><tr><th>회차</th>${th('st','상태')}${['컷','후반','PM'].map(t=>th('who',t)).join('')}${th('fb','피드백')}${['촬영','촬영본 전달','컷편 1차','컷편 2차','후반 1차','후반 2차','후반 3차','숏폼 구간제안','썸네일','숏폼 1차','롱폼 발행','숏폼 발행 1','숏폼 발행 2'].map(t=>th('date',t)).join('')}</tr></thead><tbody id="tb"></tbody></table></div>
 <div class="box gantt" tabindex="0" aria-label="제작 타임라인"><div class="g" id="g"></div></div>
 <div class="legend" id="lg"><span><i style="background:#a3d6d6"></i>1차까지</span><span><i style="background:#dff1f1"></i>2·3차까지</span><span><i style="background:#37352f"></i>촬영·발행</span><span><i style="box-shadow:inset 0 0 0 1.5px #37352f"></i>숏폼 발행</span><span><i style="background:#fdebec"></i>공휴일</span><span><i style="border:1.5px dashed #37352f"></i>예상 촬영일</span><span><i style="border-radius:50%;background:#37352f"></i>숏폼 구간제안</span><span><i style="box-shadow:inset 0 0 0 1.5px #37352f"></i>썸네일</span></div>
 <div class="legend"><span>시사: 1차 내부시사, 2차 대행사, 3차 클라이언트</span></div>`;
@@ -107,7 +106,7 @@ const real=x=>x.kind==='img'||x.kind==='file'?!!x.img:!!x.body.trim();
 const wrote=(ep,k)=>FB.some(x=>x.ep===ep&&x.stage===k&&real(x));
 const stagesOf=e=>DSTAGE.filter(k=>e[k]);
 const dv=(e,k)=>DV[e.n+'|'+k];
-const nextOf=e=>stagesOf(e).find(k=>D(e[k])>=today&&!dv(e,k));
+const nextOf=e=>stagesOf(e).find(k=>D(e[k])>=today&&!got(e,k));
 // 앞에서 뒤로 가는 순서. 막대 단계는 '완료'(cut1)와 '피드백 중'(cut1f) 두 가지다
 const STS=['pre','shot','give',...BARS.flatMap(k=>[k,k+'f']),'pub'], rank=k=>STS.indexOf(k);
 const stsOf=e=>STS.filter(k=>{const b=k.replace(/f$/,'');return !BARS.includes(b)||e[b]});
@@ -123,6 +122,8 @@ function autoSt(e){
 // 직접 고른 상태는 작업이 그보다 더 나아가면 풀리고 다시 자동으로 돌아간다
 const handSt=e=>{const x=ST[e.n];return x&&stsOf(e).includes(x.st)&&rank(autoSt(e))<=Math.max(rank(x.st),rank(x.base))?x.st:''};
 const stOf=e=>handSt(e)||autoSt(e);
+// 끝난 단계: 편집자가 전달했거나, 회차 상태가 이미 그 단계까지 왔다
+const got=(e,k)=>!!dv(e,k)||(BARS.includes(k)&&rank(stOf(e))>=rank(k));
 // 촬영이 끝나고 후반 마지막 차수가 아직인 회차
 const doing=e=>{const k=stOf(e);return k!=='pre'&&k!=='pub'&&k!==BARS.filter(b=>e[b]).pop()};
 const stTag=(e,k)=>`<span class="stt ${k==='pre'||k==='pub'?'t0':k==='shot'||k==='give'?'t1':k.endsWith('f')?'t3':'t2'}">${stName(e,k)}</span>`;
@@ -179,12 +180,10 @@ const box=document.querySelector('.gantt'), go=n=>{const w=$('g').querySelector(
 $('jump').innerHTML=starts.filter(x=>x[0]<D('2027-05-01')).map(([n,m])=>`<button type="button" data-n="${n}">${m}월</button>`).join('');
 $('jump').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};
 const td=(e,k,n='없음')=>{const s=dateOf(e,k);return s?`<td class="${canEdit?'ec':''}">${dcell(e,k,full(s)+(k==='shoot'&&e.est?' 예상':''))}</td>`:'<td class="none">'+n+'</td>'};
-function dvCell(e){const st=stagesOf(e),n=nextOf(e),h=`<span class="dots" role="img" aria-label="전달 ${st.filter(k=>dv(e,k)).length}/${st.length}">${st.map(k=>`<i class="${dv(e,k)?'done':D(e[k])<today?'late':k===n?'cur':''}" title="${LABEL(e,k)} ${md(e[k])}${dv(e,k)?' 전달 완료':''}"></i>`).join('')}</span>`;
- return PAGE==='dash'?`<button type="button" class="cel" data-ed="dv" data-ep="${e.n}" aria-haspopup="dialog" aria-expanded="false">${h}</button>`:`<span class="cel off">${h}</span>`}
 function fbCell(e){const fb=todos().filter(x=>x.ep===e.n),op=fb.filter(x=>!x.done_at).length;
  return `<button type="button" class="cel go" data-open="${e.n}" data-fb>${fb.length?(op?`<b>${op}</b>건 남음 <span class="dim">/ ${fb.length}</span>`:`<span class="ok">${fb.length}건 모두 반영</span>`):Object.keys(FSTAGE).some(k=>wrote(e.n,k))?'있음':'<span class="dim">없음</span>'}</button>`}
 function drawLists(){
- $('tb').innerHTML=planEps().map(e=>[e,EP.indexOf(e)]).map(([e,i])=>`<tr class="${doing(e)?'doing':''}"><th><button type="button" class="epl" data-open="${e.n}"><i class="tag c${i%3}"></i>${e.n}</button></th><td class="ec">${stBtn(e,'cel')}</td>${ROLES.map(x=>`<td class="pc">${pick(e,x[0])}</td>`).join('')}<td class="ec">${dvCell(e)}</td><td class="ec">${fbCell(e)}</td>${td(e,'shoot')}${['give','cut1','cut2','post1','post2','post3','clip','thumb','sdraft','pub'].map(k=>td(e,k,['give','post3','clip','sdraft'].includes(k)?'-':'없음')).join('')}${td(e,'s0')}${td(e,'s1')}</tr>`).join('');
+ $('tb').innerHTML=planEps().map(e=>[e,EP.indexOf(e)]).map(([e,i])=>`<tr class="${doing(e)?'doing':''}"><th><button type="button" class="epl" data-open="${e.n}"><i class="tag c${i%3}"></i>${e.n}</button></th><td class="ec">${stBtn(e,'cel')}</td>${ROLES.map(x=>`<td class="pc">${pick(e,x[0])}</td>`).join('')}<td class="ec">${fbCell(e)}</td>${td(e,'shoot')}${['give','cut1','cut2','post1','post2','post3','clip','thumb','sdraft','pub'].map(k=>td(e,k,['give','post3','clip','sdraft'].includes(k)?'-':'없음')).join('')}${td(e,'s0')}${td(e,'s1')}</tr>`).join('');
 }
 drawLists();
 
@@ -310,9 +309,9 @@ $('g').addEventListener('pointerup',ev=>{if(!dr||ev.pointerId!==dr.id)return;
  const {k,eps,v,now,old}=endDrag();if(v.s===now.s&&v.d===now.d)return setX(eps,k,old);
  saveDates(eps,k,v,old)});
 
-// ───── 칸 눌러서 고치기: 날짜는 달력, 전달은 체크 목록, 상태는 고르기 ─────
+// ───── 칸 눌러서 고치기: 날짜는 달력, 상태는 고르기 ─────
 const ed=document.createElement('div');ed.className='pop ed2';ed.hidden=true;ed.setAttribute('role','dialog');document.body.append(ed);
-let ec=null; // 열려 있는 칸 {t:date|dv|st, ep, k, eps, m:보는 달, y, x, busy}
+let ec=null; // 열려 있는 칸 {t:date|st, ep, k, eps, m:보는 달, y, x, busy}
 const ecell=()=>ec&&[...document.querySelectorAll('[data-ed]')].find(b=>b.dataset.ed===ec.t&&b.dataset.ep===ec.ep&&(b.dataset.k||'')===ec.k&&b.offsetParent);
 function closeEd(back){if(!ec)return;const c=ecell();ec=null;ed.hidden=true;if(c){c.setAttribute('aria-expanded','false');if(back)c.focus({preventScroll:true})}}
 function placeEd(){const c=ecell();if(!c)return closeEd();c.setAttribute('aria-expanded','true');
@@ -321,7 +320,7 @@ function placeEd(){const c=ecell();if(!c)return closeEd();c.setAttribute('aria-e
  ed.style.top=Math.max(8,r.bottom+4+hh>innerHeight?(r.top-4-hh>0?r.top-4-hh:innerHeight-hh-8):r.bottom+4)+'px'}
 function openEd(t,ep,k){closePop();closeEd();const e=EP.find(x=>x.n===ep);
  ec={t,ep,k,eps:k==='shoot'?SH.find(o=>o.n.includes(ep)).n.slice():[ep]};ed.hidden=false;
- if(t==='date'){ec.m=dateOf(e,k).slice(0,7);drawCal(dateOf(e,k))}else if(t==='st'){drawSt();ed.querySelector('[aria-current]')?.focus({preventScroll:true})}else{drawDv();ed.querySelector('input')?.focus({preventScroll:true})}
+ if(t==='date'){ec.m=dateOf(e,k).slice(0,7);drawCal(dateOf(e,k))}else{drawSt();ed.querySelector('[aria-current]')?.focus({preventScroll:true})}
  placeEd()}
 const LASTDAY=S+DAYS-1;
 function drawCal(focus){const e=EP.find(x=>x.n===ec.ep),sel=dateOf(e,ec.k),[y,m]=ec.m.split('-').map(Number),a=D(ec.m+'-01'),n=new Date(Date.UTC(y,m,0)).getUTCDate(),t=ec.eps.join('·')+' '+LABEL(e,ec.k);
@@ -330,8 +329,6 @@ function drawCal(focus){const e=EP.find(x=>x.n===ec.ep),sel=dateOf(e,ec.k),[y,m]
  <div class="cal">${[...W].map(w=>`<i>${w}</i>`).join('')}${Array.from({length:n},(_,i)=>{const q=a+i,d=iso(q),r=f(q).w==='일'||HOL.includes(d);
   return `<button type="button" data-d="${d}" class="${r?'r':''}${q===today?' td':''}"${i?'':` style="grid-column:${W.indexOf(f(q).w)+1}"`}${d===sel?' aria-current="date"':''}${q<S||q>LASTDAY?' disabled':''} aria-label="${full(d)}">${i+1}</button>`}).join('')}</div>`;
  if(focus)ed.querySelector(`[data-d="${focus}"]`)?.focus({preventScroll:true})}
-function drawDv(){const e=EP.find(x=>x.n===ec.ep);ed.setAttribute('aria-label',ec.ep+' 전달 표시');
- ed.innerHTML=`<div class="edh"><b>${ec.ep} 전달</b></div>${stagesOf(e).map(k=>`<label class="dvl"><input type="checkbox" data-st="${k}"${dv(e,k)?' checked':''}${ec.busy?' disabled':''}><span>${LABEL(e,k)}</span><em>${md(e[k])}</em></label>`).join('')}`}
 function drawSt(){const e=EP.find(x=>x.n===ec.ep),h=handSt(e),row=(v,t)=>`<button type="button" data-v="${v}"${v===h?' aria-current="true"':''}>${t}${v===h?'<span aria-label="선택됨">✓</span>':''}</button>`;
  ed.setAttribute('aria-label',ec.ep+' 상태 고르기');
  ed.innerHTML=`<div class="edh"><b>${ec.ep} 상태</b></div>${row('',`<span class="au">자동 ${stTag(e,autoSt(e))}</span>`)}<hr>${stsOf(e).map(k=>row(k,stTag(e,k))).join('')}`}
@@ -348,10 +345,6 @@ ed.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
  const v={s:BARS.includes(k)?(e.from[k]>d?d:e.from[k]):null,d},old={};eps.forEach(n=>old[n]=(X[n]||{})[k]);
  closeEd();setX(eps,k,Object.fromEntries(eps.map(n=>[n,v])));saveDates(eps,k,v,old);
  [...document.querySelectorAll('[data-ed="date"]')].find(c=>c.dataset.ep===ep&&c.dataset.k===k&&c.offsetParent)?.focus({preventScroll:true})};
-ed.onchange=async ev=>{const c=ev.target.closest('[data-st]');if(!c)return;const o=ec,stage=c.dataset.st,on=c.checked,e=EP.find(x=>x.n===o.ep);
- o.busy=true;ed.querySelectorAll('input').forEach(i=>i.disabled=true);
- await act('deliver',{ep:o.ep,stage,on},`${o.ep} ${LABEL(e,stage)} 전달 ${on?'완료':'취소'}`);
- o.busy=false;if(ec!==o)return;if(!ecell())return closeEd();drawDv();placeEd();ed.querySelector(`[data-st="${stage}"]`).focus({preventScroll:true})};
 ed.onkeydown=ev=>{if(ev.key==='Escape')return closeEd(1);
  if(ec.t==='st'&&(ev.key==='ArrowDown'||ev.key==='ArrowUp')){ev.preventDefault();const l=[...ed.querySelectorAll('button')];l[(l.indexOf(document.activeElement)+(ev.key==='ArrowDown'?1:-1)+l.length)%l.length].focus();return}
  const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[ev.key],d=document.activeElement.dataset.d;if(!step||!d)return;
@@ -364,7 +357,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ed]');if
 // 보기 방식: 고른 것을 이 브라우저에 기억한다
 let view='table';try{if(localStorage.getItem('em24_view2')==='cal')view='cal'}catch(e){}
 function showView(){const c=view==='cal',no=!planEps().length;$('pnone').hidden=!no;document.querySelectorAll('#v-plan .bartop,#v-plan .legend').forEach(x=>x.hidden=no);
- box.hidden=no||!c;$('tbox').hidden=$('kl').hidden=no||c;$('jump').hidden=!c;$('lg').hidden=no||!c;
+ box.hidden=no||!c;$('tbox').hidden=no||c;$('jump').hidden=!c;$('lg').hidden=no||!c;
  $('vw').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view))}
 $('vw').onclick=e=>{const b=e.target.closest('button');if(!b)return;closePop();closeEd();view=b.dataset.v;try{localStorage.setItem('em24_view2',view)}catch(x){}showView();toNow()};
 
@@ -386,7 +379,7 @@ function gate(){
  return null;
 }
 function draw(){
- closePop();if(ec&&!ec.busy)closeEd();
+ closePop();closeEd();
  const g=gate();
  document.querySelectorAll('#nav button').forEach(b=>{b.setAttribute('aria-current',b.dataset.v===(epv?'plan':tab)?'page':'false');
   b.hidden=!me;
@@ -427,9 +420,10 @@ function drawMine(){
  ${mustBox()}
  ${eps.map(e=>{const a=A[e.n]||{},r=ROLES.filter(([k])=>a[k]===me.name).map(x=>x[1]).join('·'),fo=todos().filter(x=>x.ep===e.n&&!x.done_at).length,lk=LK.filter(x=>x.ep===e.n);
   return `<div class="job"><header><button type="button" class="epl" data-open="${e.n}">${e.n}</button><span class="tg">${r}</span><span class="sp">발행 ${full(e.pub)}${fo?` · <a href="#fb" data-go="fb" data-ep="${e.n}">피드백 ${fo}건</a>`:''}</span></header>
-  ${stagesOf(e).map(k=>{const mineSt=a[roleOf(k)]===me.name||mgr(),v=dv(e,k),key=e.n+'|'+k,late=!v&&D(e[k])<today;
-   return `<div class="st${v?' done':''}"><span><b>${LABEL(e,k)}</b></span><span>${full(e[k])}</span><span class="${late?'bad':'dim'}">${v?'':dd(e[k])}</span><div class="act">${
+  ${stagesOf(e).map(k=>{const mineSt=a[roleOf(k)]===me.name||mgr(),v=dv(e,k),ok=got(e,k),key=e.n+'|'+k,late=!ok&&D(e[k])<today;
+   return `<div class="st${ok?' done':''}"><span><b>${LABEL(e,k)}</b></span><span>${full(e[k])}</span><span class="${late?'bad':'dim'}">${ok?'':dd(e[k])}</span><div class="act">${
     v?`<span class="ok small">전달 완료 · ${esc(v.by_name)}</span>${v.url?`<a class="small" href="${esc(v.url)}" target="_blank" rel="noopener">링크</a>`:''}${mineSt?`<button type="button" class="btn sm txt" data-undo="${key}">취소</button>`:''}`
+    :ok?'<span class="ok small">완료</span>'
     :!mineSt?`<span class="dim small">${esc(a[roleOf(k)]||'미정')}</span>`
     :dvOpen===key?`<input placeholder="전달 링크 (없으면 비워두기)" aria-label="전달 링크" data-url="${key}"><button type="button" class="btn sm pri" data-send="${key}">확인</button>`
     :`<button type="button" class="btn sm" data-dv="${key}">전달 완료</button>`}</div></div>`}).join('')}
@@ -486,7 +480,7 @@ async function sendCm(){if(!cm||cm.busy)return;const o=cm,t=o.t.trim();if(!t){cm
  if(tab==='fb'&&me)drawFb()}
 // 회차 페이지 위쪽: 일정표와 같은 칸을 그대로 쓴다
 function epHead(e){const row=(k,t,v)=>`<div><dt><svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>${t}</dt><dd>${v}</dd></div>`,d=k=>dcell(e,k,full(dateOf(e,k))+(k==='shoot'&&e.est?' 예상':''));
- return `<a class="back" href="#plan" data-back>‹ ${PLAN}</a><h1>${e.n}</h1><dl class="prop">${row('st','상태',stBtn(e,'gst'))}${ROLES.map(([k,t])=>row('who',t,pick(e,k))).join('')}${row('check','전달',dvCell(e))}${row('date','촬영',d('shoot'))}${row('date','발행',d('pub'))}</dl>`}
+ return `<a class="back" href="#plan" data-back>‹ ${PLAN}</a><h1>${e.n}</h1><dl class="prop">${row('st','상태',stBtn(e,'gst'))}${ROLES.map(([k,t])=>row('who',t,pick(e,k))).join('')}${row('date','촬영',d('shoot'))}${row('date','발행',d('pub'))}</dl>`}
 const epLinks=e=>LK.filter(x=>x.ep===e.n).map(x=>`<div class="lk"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a></div>`).join('');
 function drawFb(){
  const m=mineEps(),hasMine=!mgr()&&m.length,ops=todos().filter(x=>!x.done_at);
