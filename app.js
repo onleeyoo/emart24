@@ -60,6 +60,7 @@ const IC={st:'<circle cx="8" cy="8" r="5.75"/><path d="M5.5 8.25l1.75 1.75 3.25-
 const th=(k,t)=>`<th><span class="hd"><svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>${t}</span></th>`;
 const NAV=PAGE==='dash'?[['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료'],['acct','계정']]
  :[['home','내 작업'],['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료']];
+const PLAN=PAGE==='dash'?'제작 일정':'내 일정';
 // 계정 화면은 메뉴에 없고 /dashboard/#acct 주소로만 연다
 $('nav').innerHTML=NAV.filter(([k])=>k!=='acct').map(([k,t])=>`<button type="button" data-v="${k}">${t}<i></i></button>`).join('');
 $('main').innerHTML=`<section id="gate" class="gate" hidden></section>
@@ -67,7 +68,8 @@ ${NAV.map(([k])=>`<section id="v-${k}" class="view${k==='plan'?' wide':''}" hidd
 <p class="msg" id="msg" role="status"></p>
 <dialog id="dlg" aria-labelledby="dlgt"><form id="lf"><h2 id="dlgt">로그인</h2><label>이름<input id="em" autocomplete="username" required></label><label>비밀번호<input type="password" id="pw" autocomplete="current-password" required></label>
 <p class="msg bad" id="lmsg" role="alert"></p><div class="row"><button type="button" class="btn" id="lno">취소</button><button class="btn pri">로그인</button></div></form></dialog>`;
-$('v-plan').innerHTML=`<h1>제작 일정</h1>
+$('v-plan').innerHTML=`<h1>${PLAN}</h1>
+<p class="empty" id="pnone" hidden>아직 맡은 회차가 없어요.</p>
 <div class="bartop"><span class="vw" id="vw" role="group" aria-label="보기 방식"><button type="button" data-v="table">표로 보기</button><button type="button" data-v="cal">달력으로 보기</button></span><span id="jump"></span></div>
 <div class="box" id="tbox" hidden tabindex="0" aria-label="전체 일정표"><table><thead><tr><th>회차</th>${th('st','상태')}${['컷','후반','PM'].map(t=>th('who',t)).join('')}${th('check','전달')}${th('fb','피드백')}${['촬영','촬영본 전달','컷편 1차','컷편 2차','후반 1차','후반 2차','후반 3차','숏폼 구간제안','썸네일','숏폼 1차','롱폼 발행','숏폼 발행 1','숏폼 발행 2'].map(t=>th('date',t)).join('')}</tr></thead><tbody id="tb"></tbody></table></div>
 <div class="keyline" id="kl"><span><span class="dots"><i class="done"></i></span>전달 완료</span><span><span class="dots"><i class="cur"></i></span>다음 마감</span><span><span class="dots"><i class="late"></i></span>마감 지남</span></div>
@@ -120,12 +122,15 @@ const doing=e=>{const k=stOf(e);return k!=='pre'&&k!=='pub'&&k!==BARS.filter(b=>
 const stTag=(e,k)=>`<span class="stt ${k==='pre'||k==='pub'?'t0':k==='shot'||k==='give'?'t1':k.endsWith('f')?'t3':'t2'}">${stName(e,k)}</span>`;
 const stBtn=(e,cls)=>PAGE==='dash'?`<button type="button" class="${cls}" data-ed="st" data-ep="${e.n}" aria-haspopup="dialog" aria-expanded="false" aria-label="${e.n} 상태 바꾸기: ${stName(e,stOf(e))}">${stTag(e,stOf(e))}</button>`:`<span class="${cls} off">${stTag(e,stOf(e))}</span>`;
 
+// 일정에 보일 회차. 편집자 페이지에서는 로그인한 사람이 컷이나 후반을 맡은 회차만
+const planEps=()=>PAGE==='dash'?EP:EP.filter(e=>me&&['cut','post'].some(k=>(A[e.n]||{})[k]===me.name));
+
 // ───── 타임라인 ─────
 let dr=null,h='';const starts=[],SH=[];
-function drawGantt(){h='';
+function drawGantt(){h='';const L=planEps();
 const put=(cls,r,a,b,t='',at='')=>h+=`<div class="${cls}" ${at} style="grid-row:${r};grid-column:${col(a)}/${col(b)+1}">${t}</div>`;
-SH.length=0;EP.forEach((e,i)=>{const l=SH[SH.length-1];if(l&&l.b0===BASE[i].shoot){l.b=i;if(i)l.n.push(e.n)}else SH.push({b0:BASE[i].shoot,d:e.shoot,est:e.est,a:i,b:i,n:[e.n]})});
-const last=3+EP.length;
+SH.length=0;L.forEach((e,i)=>{const l=SH[SH.length-1],b0=BASE[EP.indexOf(e)].shoot;if(l&&l.b0===b0){l.b=i;l.n.push(e.n)}else SH.push({b0,d:e.shoot,est:e.est,a:i,b:i,n:[e.n]})});
+const last=3+L.length;
 h+=`<div class="corner" style="grid-row:1/4;grid-column:1"><span>회차</span></div><div class="picks" style="grid-row:1/4;grid-column:2">${ROLES.map(x=>`<span>${x[1]}</span>`).join('')}</div>`;
 starts.length=0;
 for(let i=0;i<DAYS;i++){const n=S+i,x=f(n),hol=HOL.some(v=>D(v)===n);
@@ -135,7 +140,7 @@ for(let i=0;i<DAYS;i++){const n=S+i,x=f(n),hol=HOL.some(v=>D(v)===n);
 starts.forEach(([n,m],k)=>put('mon',1,n,k+1<starts.length?starts[k+1][0]-1:S+DAYS-1,`<span>${m}월</span>`));
 HOLS.forEach(o=>put('hl',2,D(o.d[0]),D(o.d[o.d.length-1]),o.n));
 const rows=[];
-EP.forEach((e,i)=>{const r=4+i,c=' c'+i%3;
+L.forEach((e,row)=>{const i=EP.indexOf(e),r=4+row,c=' c'+i%3;
  h+=`<div class="side${c}" style="grid-row:${r};grid-column:1"><div><button type="button" class="epl" data-open="${e.n}">${e.n}</button><span>${full(e.pub)}<em> 발행</em></span>${stBtn(e,'gst')}</div></div><div class="picks" style="grid-row:${r};grid-column:2">${ROLES.map(x=>pick(e,x[0])).join('')}</div>`;
  h+=`<div class="rule" style="grid-row:${r};grid-column:3/-1"></div>`;
  const rz=(k,x)=>`<i class="rz ${x}" data-mv="${k}" data-ep="${e.n}" data-side="${x}"></i>`;
@@ -173,7 +178,7 @@ function dvCell(e){const st=stagesOf(e),n=nextOf(e),h=`<span class="dots" role="
 function fbCell(e){const fb=todos().filter(x=>x.ep===e.n),op=fb.filter(x=>!x.done_at).length;
  return `<button type="button" class="cel go" data-open="${e.n}" data-fb>${fb.length?(op?`<b>${op}</b>건 남음 <span class="dim">/ ${fb.length}</span>`:`<span class="ok">${fb.length}건 모두 반영</span>`):'<span class="dim">없음</span>'}</button>`}
 function drawLists(){
- $('tb').innerHTML=EP.map((e,i)=>`<tr class="${doing(e)?'doing':''}"><th><button type="button" class="epl" data-open="${e.n}"><i class="tag c${i%3}"></i>${e.n}</button></th><td class="ec">${stBtn(e,'cel')}</td>${ROLES.map(x=>`<td class="pc">${pick(e,x[0])}</td>`).join('')}<td class="ec">${dvCell(e)}</td><td class="ec">${fbCell(e)}</td>${td(e,'shoot')}${['give','cut1','cut2','post1','post2','post3','clip','thumb','sdraft','pub'].map(k=>td(e,k,['give','post3','clip','sdraft'].includes(k)?'-':'없음')).join('')}${td(e,'s0')}${td(e,'s1')}</tr>`).join('');
+ $('tb').innerHTML=planEps().map(e=>[e,EP.indexOf(e)]).map(([e,i])=>`<tr class="${doing(e)?'doing':''}"><th><button type="button" class="epl" data-open="${e.n}"><i class="tag c${i%3}"></i>${e.n}</button></th><td class="ec">${stBtn(e,'cel')}</td>${ROLES.map(x=>`<td class="pc">${pick(e,x[0])}</td>`).join('')}<td class="ec">${dvCell(e)}</td><td class="ec">${fbCell(e)}</td>${td(e,'shoot')}${['give','cut1','cut2','post1','post2','post3','clip','thumb','sdraft','pub'].map(k=>td(e,k,['give','post3','clip','sdraft'].includes(k)?'-':'없음')).join('')}${td(e,'s0')}${td(e,'s1')}</tr>`).join('');
 }
 drawLists();
 
@@ -352,7 +357,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ed]');if
 
 // 보기 방식: 고른 것을 이 브라우저에 기억한다
 let view='table';try{if(localStorage.getItem('em24_view2')==='cal')view='cal'}catch(e){}
-function showView(){const c=view==='cal';box.hidden=!c;$('tbox').hidden=$('kl').hidden=c;$('jump').hidden=!c;$('lg').hidden=!c;
+function showView(){const c=view==='cal',no=!planEps().length;$('pnone').hidden=!no;document.querySelectorAll('#v-plan .bartop,#v-plan .legend').forEach(x=>x.hidden=no);
+ box.hidden=no||!c;$('tbox').hidden=$('kl').hidden=no||c;$('jump').hidden=!c;$('lg').hidden=no||!c;
  $('vw').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view))}
 $('vw').onclick=e=>{const b=e.target.closest('button');if(!b)return;closePop();closeEd();view=b.dataset.v;try{localStorage.setItem('em24_view2',view)}catch(x){}showView();toNow()};
 
@@ -364,7 +370,7 @@ let fbEp=null,planSeen=false;
 const epOf=h=>{const m=/^#ep-(\d{1,2})(?!\d)/.exec(h);return m&&EP[+m[1]]?EP[+m[1]].n:h.startsWith('#ep-')?EP[0].n:null};
 let epv=epOf(location.hash);if(epv)tab='fb';
 // 달력을 처음 볼 때 오늘 근처로 옮긴다
-const toNow=()=>{if(planSeen||view!=='cal')return;planSeen=true;if(today>S+3)go(today-3)};
+const toNow=()=>{if(planSeen||view!=='cal')return;const l=planEps();if(!l.length)return;planSeen=true;const n=Math.max(today-3,PAGE==='dash'?S:Math.min(...l.map(e=>D(e.shoot)))-1);if(n>S)go(n)};
 // 두 페이지 모두 로그인해야 보인다. 대시보드는 PD·PM만
 function gate(){
  if(PAGE==='dash'){
@@ -386,7 +392,7 @@ function draw(){
   +(PAGE==='editor'?(mgr()?`<a href="../dashboard/">대시보드</a>`:''):`<a href="../editors/">편집자 페이지</a>`)
   +(me?'<button type="button" data-logout>로그아웃</button>':'<button type="button" data-login>로그인</button>');
  if(g)return;
- ({home:drawMine,fb:drawFb,guide:drawGuide,files:drawFiles,acct:drawAcct,plan:()=>{if(!dr)paintPlan();toNow()}})[tab]();
+ ({home:drawMine,fb:drawFb,guide:drawGuide,files:drawFiles,acct:drawAcct,plan:()=>{if(!dr)paintPlan();showView();toNow()}})[tab]();
 }
 function openEp(ep,fb){closeEd();closeMenu();flush();hist=[];redo=[];epv=null;delete fbSt[ep];if(fb)fbSt[ep]=stageOf(EP.find(e=>e.n===ep));epv=ep;tab='fb';
  try{history.pushState(null,'','#ep-'+EP.findIndex(e=>e.n===ep))}catch(e){}draw();scrollTo(0,0)}
@@ -466,7 +472,7 @@ function blk(x,w){
   x.kind==='todo'&&x.done_at&&!doc?`<span class="by">${esc(x.done_by)} 반영</span>`:''}${tag}</div>`}
 // 회차 페이지 위쪽: 일정표와 같은 칸을 그대로 쓴다
 function epHead(e){const row=(k,t,v)=>`<div><dt><svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>${t}</dt><dd>${v}</dd></div>`,d=k=>dcell(e,k,full(dateOf(e,k))+(k==='shoot'&&e.est?' 예상':''));
- return `<a class="back" href="#plan" data-back>‹ 제작 일정</a><h1>${e.n}</h1><dl class="prop">${row('st','상태',stBtn(e,'gst'))}${ROLES.map(([k,t])=>row('who',t,pick(e,k))).join('')}${row('check','전달',dvCell(e))}${row('date','촬영',d('shoot'))}${row('date','발행',d('pub'))}</dl>`}
+ return `<a class="back" href="#plan" data-back>‹ ${PLAN}</a><h1>${e.n}</h1><dl class="prop">${row('st','상태',stBtn(e,'gst'))}${ROLES.map(([k,t])=>row('who',t,pick(e,k))).join('')}${row('check','전달',dvCell(e))}${row('date','촬영',d('shoot'))}${row('date','발행',d('pub'))}</dl>`}
 const epLinks=e=>LK.filter(x=>x.ep===e.n).map(x=>`<div class="lk"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a></div>`).join('');
 function drawFb(){
  const m=mineEps(),hasMine=!mgr()&&m.length,ops=todos().filter(x=>!x.done_at);
