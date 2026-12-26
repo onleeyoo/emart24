@@ -948,6 +948,8 @@ addEventListener('beforeunload',e=>{if(gEd&&gEd.dirty)e.preventDefault()});
 // ───── 자료 ─────
 // 모든 회차가 같이 쓰는 OAP·자막 파일. 회차마다 다른 자료는 회차 페이지에 넣는다
 const CATS=['OAP','자막','기타'];
+// 올리기·지우기는 대시보드에서만. 편집자 페이지는 누가 봐도 보기와 받기만 된다
+const aEd=()=>PAGE==='dash'&&mgr();
 let aUp=[],aQ=Promise.resolve(),aLink='',aArm=0; // aUp: 올라가는 중인 파일, aLink: 링크 입력 칸이 열린 묶음
 let TH={}; // 미리보기 주소. 서명 주소가 바뀔 때마다 그림을 다시 받지 않게 6시간은 그대로 쓴다
 const thOf=x=>{if(!x.thumb||!x.turl)return '';const o=TH[x.thumb];return (o&&Date.now()-o.at<216e5?o:TH[x.thumb]={u:x.turl,at:Date.now()}).u};
@@ -955,7 +957,7 @@ const extOf=n=>(/\.([a-z0-9]{1,6})$/i.exec(n)||[,'파일'])[1].toUpperCase();
 const extC=e=>/^(MOGRT|PRPROJ|AEP|PRFPSET|SRT)$/.test(e)?'x1':/^(PNG|JPE?G|GIF|WEBP|SVG|PSD|AI|EPS|TIFF?)$/.test(e)?'x2':/^(MP4|MOV|WEBM|MXF)$/.test(e)?'x3':/^(TTF|OTF|WOFF2?|TTC)$/.test(e)?'x4':/^(WAV|MP3|AIFF?|M4A)$/.test(e)?'x5':'x0';
 const ALINK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3.25H3.25v9.5h9.5V9.5M9.25 2.75h4v4M13 3L7.5 8.5"/></svg>';
 function drawFiles(){
- const old=$('asl'),kept=old&&old.dataset.c===aLink?[old.elements.name.value,old.elements.url.value]:null,w=mgr();
+ const old=$('asl'),kept=old&&old.dataset.c===aLink?[old.elements.name.value,old.elements.url.value]:null,w=aEd();
  const card=x=>{const t=thOf(x),e=x.path?extOf(x.name):'';return `<div class="acd"><a href="${esc(x.path?x.url+'&download='+encodeURIComponent(x.name):x.url)}" title="${esc(x.name)}"${x.path?` download="${esc(x.name)}"`:' target="_blank" rel="noopener"'}><span class="acv ${t?'':x.path?extC(e):'x0'}">${t?`<img src="${esc(t)}" alt="" loading="lazy" draggable="false">`:x.path?`<b>${esc(e)}</b>`:ALINK}</span><span class="acn">${esc(x.name)}</span></a>${w?`<button type="button" class="btn sm warn${aArm===x.id?' arm':''}" data-adl="${x.id}" aria-label="${esc(x.name)} 지우기">${aArm===x.id?'정말 지우기':'지우기'}</button>`:''}</div>`};
  $('v-files').innerHTML=`<h1>자료</h1>${CATS.map(c=>{const l=AS.filter(x=>x.cat===c),up=aUp.filter(x=>x.c===c);return `<section class="asc" data-c="${c}" aria-label="${c}"><h2>${c}</h2><div class="agr">${l.map(card).join('')}${up.map(x=>`<div class="acd"><span class="acv x0"><b data-up="${x.id}">${x.p}%</b></span><span class="acn">${esc(x.n)}</span></div>`).join('')}
   ${w?`<div class="anw">${aLink===c?`<form class="asl" id="asl" data-c="${c}"><input name="name" required maxlength="200" placeholder="이름" aria-label="이름"><input name="url" type="url" required maxlength="500" placeholder="https://" aria-label="주소"><span><button type="button" class="btn sm txt" data-aln>취소</button><button class="btn sm pri">넣기</button></span></form>`:`<button type="button" class="btn sm txt" data-aup>파일 올리기</button><button type="button" class="btn sm txt" data-aln>링크 넣기</button>`}</div>`:l.length||up.length?'':'<p class="empty">아직 없어요.</p>'}</div></section>`}).join('')}`;
@@ -1004,9 +1006,9 @@ $('v-files').addEventListener('click',e=>{const b=e.target.closest('button');if(
  else if(b.dataset.adl){const id=+b.dataset.adl;if(aArm!==id){aArm=id;drawFiles();setTimeout(()=>{if(aArm===id){aArm=0;aDraw()}},4000);return}aArm=0;act('asset_del',{id},'지웠어요')}});
 // 끌어다 놓으면 그 묶음에 들어간다
 const aSec=e=>e.target.closest?.('.asc'),aMark=x=>document.querySelectorAll('.asc').forEach(v=>v.classList.toggle('on',v===x));
-document.addEventListener('dragover',e=>{if(tab!=='files'||!me)return;const t=gType(e);if(!t)return;e.preventDefault();const x=mgr()&&aSec(e);e.dataTransfer.dropEffect=!x?'none':t==='link'?'link':'copy';aMark(x)});
+document.addEventListener('dragover',e=>{if(tab!=='files'||!me)return;const t=gType(e);if(!t)return;e.preventDefault();const x=aEd()&&aSec(e);e.dataTransfer.dropEffect=!x?'none':t==='link'?'link':'copy';aMark(x)});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget&&tab==='files')aMark()});
-document.addEventListener('drop',e=>{if(tab!=='files'||!me)return;const t=gType(e);if(!t)return;e.preventDefault();aMark();const x=mgr()&&aSec(e);if(!x)return;const c=x.dataset.c;
+document.addEventListener('drop',e=>{if(tab!=='files'||!me)return;const t=gType(e);if(!t)return;e.preventDefault();aMark();const x=aEd()&&aSec(e);if(!x)return;const c=x.dataset.c;
  if(t==='file'){const it=[...e.dataTransfer.items].filter(i=>i.kind==='file'),isDir=i=>i.webkitGetAsEntry?.()?.isDirectory,dir=it.some(isDir),fs=it.filter(i=>!isDir(i)).map(i=>i.getAsFile()).filter(Boolean);
   if(dir)say('폴더는 zip으로 묶어서 넣어 주세요',1);return addAssets(fs,c)}
  const u=e.dataTransfer.getData('text/uri-list').split(/\r?\n/).find(v=>/^https?:\/\/\S+$/i.test(v));if(!u)return;
