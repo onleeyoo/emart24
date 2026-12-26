@@ -393,7 +393,7 @@ function gate(){
  return null;
 }
 function draw(){
- closePop();closeEd();
+ closePop();closeEd();drawQk();
  const g=gate();
  document.querySelectorAll('#nav button').forEach(b=>{b.setAttribute('aria-current',b.dataset.v===(epv?'plan':tab)?'page':'false');
   b.hidden=!me});
@@ -418,6 +418,25 @@ document.addEventListener('click',e=>{
  if(e.target.closest('[data-logout]')){flush(true);return logout()}
  const o=e.target.closest('[data-open]');if(o)return openEp(o.dataset.open,'fb' in o.dataset);
 });
+
+// ───── 왼쪽 메뉴의 바로가기 (대시보드) ─────
+// 주소는 저장소가 공개라 코드에 두지 않고 emart24_links의 '공통' 줄에서 이름으로 찾는다. 주소가 없는 칸을 누르면 넣는다
+const QK=['편집자 공유용 드라이브','클라이언트 공유용 드라이브','클라이언트 일정 확인 시트'];
+function drawQk(){
+ const q=$('qk');if(!q)return;
+ q.hidden=!mgr()||!loaded;
+ q.innerHTML=q.hidden?'':'<div class="qkt" id="qkt">바로가기</div>'+QK.map((n,i)=>{const l=LK.findLast(x=>x.ep==='공통'&&x.label===n);
+  return l?`<a href="${esc(l.url)}" target="_blank" rel="noopener">${n}</a>`:`<button type="button" data-qk="${i}" aria-haspopup="dialog" aria-label="${n} 링크 넣기">${n}<span aria-hidden="true">+</span></button>`}).join('');
+}
+if($('qk')){
+ const d=document.createElement('dialog');d.setAttribute('aria-labelledby','qdt');
+ d.innerHTML='<form><h2 id="qdt"></h2><label>링크<input name="url" type="url" required maxlength="500" pattern="https?://.+" placeholder="https://"></label><div class="row"><button type="button" class="btn">취소</button><button class="btn pri">넣기</button></div></form>';
+ document.body.append(d);
+ const f=d.querySelector('form');let n='';
+ $('qk').onclick=e=>{const b=e.target.closest('[data-qk]');if(!b)return;if(n!==QK[b.dataset.qk])f.reset();n=QK[b.dataset.qk];$('qdt').textContent=n;d.showModal();f.elements.url.focus()};
+ f.querySelector('[type=button]').onclick=()=>d.close();
+ f.onsubmit=async e=>{e.preventDefault();d.close();if(await act('link_add',{ep:'공통',label:n,url:f.elements.url.value.trim()},'링크를 넣었어요'))f.reset()};
+}
 
 // ───── 공통 계산 ─────
 const mineEps=()=>me?EP.filter(e=>ROLES.some(([k])=>(A[e.n]||{})[k]===me.name)).map(e=>e.n):[];
