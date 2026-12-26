@@ -986,11 +986,16 @@ const thOf=x=>{if(!x.thumb||!x.turl)return '';const o=TH[x.thumb];return (o&&Dat
 const extOf=n=>(/\.([a-z0-9]{1,6})$/i.exec(n)||[,'파일'])[1].toUpperCase();
 const extC=e=>/^(MOGRT|PRPROJ|AEP|PRFPSET|SRT)$/.test(e)?'x1':/^(PNG|JPE?G|GIF|WEBP|SVG|PSD|AI|EPS|TIFF?)$/.test(e)?'x2':/^(MP4|MOV|WEBM|MXF)$/.test(e)?'x3':/^(TTF|OTF|WOFF2?|TTC)$/.test(e)?'x4':/^(WAV|MP3|AIFF?|M4A)$/.test(e)?'x5':'x0';
 const ALINK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3.25H3.25v9.5h9.5V9.5M9.25 2.75h4v4M13 3L7.5 8.5"/></svg>';
+// 묶음 안의 글과 체크리스트 줄. 편집자는 보기만 한다
+const aLine=(x,w)=>`<div class="aln k-${x.kind}${x.done?' done':''}" data-id="${x.id}" data-k="${x.kind}">${x.kind==='todo'?`<input type="checkbox" ${x.done?'checked':''} ${w&&!x.tmp?'':'disabled'} aria-label="완료">`:''}<div class="tx"${w&&!x.tmp?` contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="${FT[x.kind]}"`:''}>${rich(x.name)}</div></div>`;
+let aLate=false; // 글을 쓰는 동안 미룬 다시 그리기
 function drawFiles(){
+ const ae=document.activeElement;if(ae&&ae.isContentEditable&&$('v-files').contains(ae)){aLate=true;return}aLate=false;
+ if(mn&&$('v-files').contains(mn.el))closeMenu();
  const old=$('asl'),kept=old&&old.dataset.c===aLink?[old.elements.name.value,old.elements.url.value]:null,w=canW();
  const card=x=>{const t=thOf(x),e=x.path?extOf(x.name):'';return `<div class="acd"><a href="${esc(x.path?x.url+'&download='+encodeURIComponent(x.name):x.url)}" title="${esc(x.name)}"${x.path?` download="${esc(x.name)}"`:' target="_blank" rel="noopener"'}><span class="acv ${t?'':x.path?extC(e):'x0'}">${t?`<img src="${esc(t)}" alt="" loading="lazy" draggable="false">`:x.path?`<b>${esc(e)}</b>`:ALINK}</span><span class="acn">${esc(x.name)}</span></a>${w?`<button type="button" class="btn sm warn${aArm===x.id?' arm':''}" data-adl="${x.id}" aria-label="${esc(x.name)} 지우기">${aArm===x.id?'정말 지우기':'지우기'}</button>`:''}</div>`};
- $('v-files').innerHTML=`<h1>자료</h1>${CATS.map(c=>{const l=AS.filter(x=>x.cat===c),up=aUp.filter(x=>x.c===c);return `<section class="asc" data-c="${c}" aria-label="${c}"><h2>${c}</h2><div class="agr">${l.map(card).join('')}${up.map(x=>`<div class="acd"><span class="acv x0"><b data-up="${x.id}">${x.p}%</b></span><span class="acn">${esc(x.n)}</span></div>`).join('')}
-  ${w?`<div class="anw">${aLink===c?`<form class="asl" id="asl" data-c="${c}"><input name="name" required maxlength="200" placeholder="이름" aria-label="이름"><input name="url" type="url" required maxlength="500" placeholder="https://" aria-label="주소"><span><button type="button" class="btn sm txt" data-aln>취소</button><button class="btn sm pri">넣기</button></span></form>`:`<button type="button" class="btn sm txt" data-aup>파일 올리기</button><button type="button" class="btn sm txt" data-aln>링크 넣기</button>`}</div>`:l.length||up.length?'':'<p class="empty">아직 없어요.</p>'}</div></section>`}).join('')}`;
+ $('v-files').innerHTML=`<h1>자료</h1>${CATS.map(c=>{const l=AS.filter(x=>x.cat===c&&!x.kind),ls=AS.filter(x=>x.cat===c&&x.kind),up=aUp.filter(x=>x.c===c);return `<section class="asc" data-c="${c}" aria-label="${c}"><h2>${c}</h2>${l.length||up.length?`<div class="agr">${l.map(card).join('')}${up.map(x=>`<div class="acd"><span class="acv x0"><b data-up="${x.id}">${x.p}%</b></span><span class="acn">${esc(x.n)}</span></div>`).join('')}</div>`:''}<div class="als">${ls.map(x=>aLine(x,w)).join('')}</div>
+  ${!w?(l.length||up.length||ls.length?'':'<p class="empty">아직 없어요.</p>'):aLink===c?`<form class="asl" id="asl" data-c="${c}"><input name="name" required maxlength="200" placeholder="이름" aria-label="이름"><input name="url" type="url" required maxlength="500" placeholder="https://" aria-label="주소"><span><button type="button" class="btn sm txt" data-aln>취소</button><button class="btn sm pri">넣기</button></span></form>`:`<button type="button" class="aad" data-aad aria-haspopup="dialog" aria-expanded="false">클릭해서 넣기</button>`}</section>`}).join('')}`;
  if(kept&&$('asl'))[$('asl').elements.name.value,$('asl').elements.url.value]=kept;
 }
 // 올릴 때 미리보기 그림을 만든다. 이미지, 영상 한 장면, mogrt 안의 thumb.png. 못 만들면 null이고 카드에 파일 종류만 보인다
@@ -1030,12 +1035,31 @@ function addAssets(files,c){
 const aPick=document.createElement('input');aPick.type='file';aPick.multiple=true;
 $('v-files').addEventListener('submit',async e=>{e.preventDefault();const fm=e.target,u=fm.elements.url.value.trim(),n=fm.elements.name.value.trim();if(!/^https?:\/\/\S+$/i.test(u))return say('http로 시작하는 주소를 넣어 주세요',1);
  if(await act('asset_add',{cat:fm.dataset.c,name:n,url:u},'링크를 넣었어요')){aLink='';aDraw()}});
-$('v-files').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=b.closest('.asc').dataset.c;
- if('aup' in b.dataset){aPick.value='';aPick.onchange=()=>addAssets([...aPick.files],c);aPick.click()}
+$('v-files').addEventListener('click',e=>{const a=e.target.closest('.aln a');if(a){e.preventDefault();open(a.href,'_blank','noopener');return}
+ const b=e.target.closest('button');if(!b)return;const c=b.closest('.asc').dataset.c;
+ if('aad' in b.dataset){if(mn&&mn.el===b)return closeMenu(1);const up=()=>{aPick.value='';aPick.onchange=()=>addAssets([...aPick.files],c);aPick.click()};
+  openMenu(b,'넣기',[{t:KI.file+'파일 첨부',f:up},{t:KI.todo+'체크리스트',f:()=>aNew(c,'todo')},{t:KI.text+'일반 텍스트',f:()=>aNew(c,'text')},{t:KI.link+'링크',f:()=>{aLink=c;drawFiles();$('asl').elements.name.focus()}}])}
  else if('aln' in b.dataset){aLink=aLink===c?'':c;drawFiles();if(aLink)$('asl').elements.name.focus()}
  else if(b.dataset.adl){const id=+b.dataset.adl;if(aArm!==id){aArm=id;drawFiles();setTimeout(()=>{if(aArm===id){aArm=0;aDraw()}},4000);return}aArm=0;act('asset_del',{id},'지웠어요')}});
-// 끌어다 놓으면 그 묶음에 들어간다
-const aSec=e=>e.target.closest?.('.asc'),aMark=x=>document.querySelectorAll('.asc').forEach(v=>v.classList.toggle('on',v===x));
+// 글과 체크리스트 줄 쓰기. 줄을 떠나면 저장하고, 비우면 지운다
+const aSet=(b,ok)=>call(b.a,b).then(j=>{setData(j.data);say(ok||'저장했어요');aDraw()},fail);
+function aNew(c,kind){const s=document.querySelector(`.asc[data-c="${c}"] .als`);s.insertAdjacentHTML('beforeend',aLine({id:'',kind,name:''},1));s.lastElementChild.querySelector('.tx').focus()}
+// 줄 하나를 저장한다. 새 줄은 서버가 답할 때까지 임시 줄로 보인다
+function aSave(n){const t=n.querySelector('.tx'),v=textOf(t).trim().slice(0,BMAX),c=n.closest('.asc').dataset.c,kind=n.dataset.k;if(n.dataset.sv)return;
+ if(!n.dataset.id){n.dataset.sv=1;if(!v)return n.remove();const x={id:'t'+Math.random(),cat:c,kind,name:v,tmp:true};AS.push(x);const box=n.querySelector('input'),lock=on=>{t.contentEditable=on?'false':'plaintext-only';if(box)box.disabled=on};lock(true);
+  aSet({a:'asset_add',cat:c,kind,name:v}).then(()=>{if(AS.includes(x)){AS=AS.filter(y=>y!==x);delete n.dataset.sv;return lock(false)}// 저장이 안 됐으면 쓴 글을 남겨 둔다
+   // 다음 줄을 쓰는 중이라 다시 그리지 못했으면 이 줄에 번호만 붙인다
+   const y=n.isConnected&&AS.filter(y=>y.cat===c&&y.kind===kind&&y.name===v).pop();if(y){n.dataset.id=y.id;delete n.dataset.sv;lock(false)}});return}
+ const x=AS.find(y=>y.id===+n.dataset.id);if(!x||x.name===v)return;if(!v){n.dataset.sv=1;n.remove();return aSet({a:'asset_del',id:x.id},'지웠어요')}x.name=v;aSet({a:'asset_set',id:x.id,name:v})}
+$('v-files').addEventListener('focusout',e=>{const n=e.target.closest('.aln');if(!n||!e.target.isContentEditable)return;const t=e.target,v=textOf(t);aSave(n);if(n.isConnected)t.innerHTML=rich(v);if(aLate)setTimeout(aDraw,250)});
+$('v-files').addEventListener('keydown',e=>{const n=e.target.closest('.aln');if(!n||!e.target.isContentEditable||e.isComposing||e.keyCode===229)return;
+ if(e.key==='Escape')return e.target.blur();
+ if(e.key==='Backspace'&&!textOf(e.target)){e.preventDefault();const p=n.previousElementSibling?.querySelector('[contenteditable=plaintext-only]');e.target.blur();if(p){p.focus();getSelection().selectAllChildren(p);getSelection().collapseToEnd()}return}
+ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!textOf(e.target).trim())return e.target.blur();const c=n.closest('.asc').dataset.c,k=n.dataset.k;e.target.blur();aNew(c,k)}});
+$('v-files').addEventListener('change',e=>{const n=e.target.matches('.aln input')&&e.target.closest('.aln');if(!n)return;const x=AS.find(y=>y.id===+n.dataset.id);if(!x){e.target.checked=false;return}
+ x.done=e.target.checked;n.classList.toggle('done',x.done);aSet({a:'asset_set',id:x.id,done:x.done})});
+// 끌어다 놓으면 그 묶음에 들어간다. 묶음 밖에 놓으면 가장 가까운 묶음으로
+const aSec=e=>{const l=[...document.querySelectorAll('.asc')],d=n=>{const r=n.getBoundingClientRect();return Math.max(r.top-e.clientY,e.clientY-r.bottom,0)};return e.target.closest?.('.asc')||l.sort((a,b)=>d(a)-d(b))[0]},aMark=x=>document.querySelectorAll('.asc').forEach(v=>v.classList.toggle('on',v===x));
 document.addEventListener('dragover',e=>{if(tab!=='files'||!me)return;const t=gType(e);if(!t)return;e.preventDefault();const x=canW()&&aSec(e);e.dataTransfer.dropEffect=!x?'none':t==='link'?'link':'copy';aMark(x)});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget&&tab==='files')aMark()});
 document.addEventListener('drop',e=>{if(tab!=='files'||!me)return;const t=gType(e);if(!t)return;e.preventDefault();aMark();const x=canW()&&aSec(e);if(!x)return;const c=x.dataset.c;

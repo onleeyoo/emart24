@@ -301,8 +301,11 @@ td.pc:has(button.pk){cursor:pointer}td.pc:has(button.pk):hover{box-shadow:inset 
 .x0{background:var(--off);color:var(--sub)}.x1{background:#e9e1f7;color:#6b4ba8}.x2{background:#dff1f1;color:#2f7474}.x3{background:#fdebec;color:#b04a42}.x4{background:#fdf0cf;color:#8a6414}.x5{background:#dfeaf7;color:#3a6595}
 .acn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;margin:10px 12px 12px;font-size:14px;font-weight:500;line-height:1.45}
 .acd .btn{position:absolute;top:8px;right:8px;opacity:0}.acd:hover .btn,.acd .btn:focus-visible,.acd .btn.arm{opacity:1}@media(hover:none){.acd .btn{opacity:1}}
-.anw{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:156px;border:1.5px dashed #37352f26;border-radius:10px}
-.asl{display:grid;gap:6px;width:100%;padding:10px}.asl input{width:100%;min-width:0;height:34px;border:1px solid #37352f33;border-radius:6px;padding:0 10px;font:inherit;font-size:14px}.asl span{display:flex;justify-content:flex-end;gap:4px}
+.als:not(:empty){margin-top:12px}.agr+.als:empty{margin-top:0}
+.aln{display:flex;align-items:flex-start;gap:8px;padding:4px 6px;border-radius:4px;font-size:16px;line-height:26px}.aln:hover{background:#37352f0a}
+.aln .tx{flex:1;min-width:0;min-height:26px;white-space:pre-wrap;overflow-wrap:anywhere;outline:0}.aln .tx[contenteditable] a{cursor:pointer}.aln input{margin:5px 0 0}.aln.done .tx{color:var(--mute);text-decoration:line-through}
+.aad{display:block;width:100%;min-height:40px;margin-top:4px;padding:0 6px;border:0;border-radius:4px;background:none;color:#37352f73;font:inherit;font-size:16px;text-align:left;cursor:pointer}.aad:hover,.aad[aria-expanded=true]{background:#37352f0a;color:var(--sub)}
+.asl{display:grid;gap:6px;width:100%;max-width:420px;padding:10px 0}.asl input{width:100%;min-width:0;height:34px;border:1px solid #37352f33;border-radius:6px;padding:0 10px;font:inherit;font-size:14px}.asl span{display:flex;justify-content:flex-end;gap:4px}
 @media(max-width:900px){.asl input{font-size:16px}.agr{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 @media(min-width:901px) and (max-width:1199px){.prop{grid-template-columns:repeat(2,max-content max-content)}}
 
