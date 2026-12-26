@@ -40,7 +40,7 @@ const STAGE={give:'촬영본 전달',cut1:'컷편 1차',cut2:'컷편 2차',post1
 const BARS=['cut1','cut2','post1','post2','post3'];
 // 편집자가 넘기는 단계(전달 체크 대상)와 피드백을 받는 차수
 const DSTAGE=['cut1','cut2','post1','post2','post3','sdraft'];
-const FSTAGE={cut1:'컷편 1차',cut2:'컷편 2차',post1:'후반 1차',post2:'후반 2차',post3:'후반 3차',short:'숏폼'};
+const FSTAGE={cut1:'컷편 1차',cut2:'컷편 2차',post1:'후반 1차',post2:'후반 2차',post3:'후반 3차',short:'숏폼 1차',short2:'숏폼 2차'};
 const SRC={'내부':'s-in','대행사':'s-ag','광고주':'s-cl'};
 const roleOf=k=>k.startsWith('cut')?'cut':'post';
 const LABEL=(e,k)=>k==='post2'&&!e.post1?'후반':({shoot:'촬영',pub:'발행',s0:'숏폼 발행 1',s1:'숏폼 발행 2'})[k]||STAGE[k];
@@ -99,7 +99,12 @@ const dcell=(e,k,t)=>canEdit&&dateOf(e,k)?`<button type="button" class="cel" dat
 // ───── 진행 상태 ─────
 // 회차 페이지에는 피드백 차수 말고 기획안(plan)과 소스(src)도 있다. 그 안의 체크는 피드백으로 세지 않는다
 const DOCS={plan:'기획안',src:'소스'};
-const todos=()=>FB.filter(x=>x.kind==='todo'&&!DOCS[x.stage]&&x.body.trim());
+// 반영할 피드백 줄. 체크리스트와 글 모두 편집자가 줄마다 반영 체크를 한다
+const item=x=>(x.kind==='todo'||x.kind==='text')&&!DOCS[x.stage];
+const todos=()=>FB.filter(x=>item(x)&&x.body.trim());
+// 내용이 있는 줄. 글이나 사진만 있어도 피드백이 올라온 것으로 본다
+const real=x=>x.kind==='img'||x.kind==='file'?!!x.img:!!x.body.trim();
+const wrote=(ep,k)=>FB.some(x=>x.ep===ep&&x.stage===k&&real(x));
 const stagesOf=e=>DSTAGE.filter(k=>e[k]);
 const dv=(e,k)=>DV[e.n+'|'+k];
 const nextOf=e=>stagesOf(e).find(k=>D(e[k])>=today&&!dv(e,k));
@@ -111,8 +116,9 @@ const stName=(e,k)=>({pre:'촬영전',shot:'촬영 완료',give:'촬영본 전�
 function autoSt(e){
  if(D(e.pub)<today)return 'pub';
  // 일정에 없는 후반 차수의 피드백은 그 회차의 후반 단계로 친다
- const pk=BARS.filter(k=>k.startsWith('post')&&e[k]).pop(),fb=todos().filter(x=>x.ep===e.n).map(x=>x.stage.startsWith('post')&&!e[x.stage]?{...x,stage:pk}:x),k=BARS.filter(k=>e[k]&&(dv(e,k)||fb.some(x=>x.stage===k))).pop();
- if(k)return fb.some(x=>x.stage===k&&!x.done_at)?k+'f':k;
+ const pk=BARS.filter(k=>k.startsWith('post')&&e[k]).pop(),fb=FB.filter(x=>x.ep===e.n&&real(x)).map(x=>x.stage.startsWith('post')&&!e[x.stage]?{...x,stage:pk}:x),k=BARS.filter(k=>e[k]&&(dv(e,k)||fb.some(x=>x.stage===k))).pop();
+ // 줄을 다 반영하면 완료, 사진만 있으면 다음 차수로 넘어갈 때까지 피드백 중
+ if(k){const l=fb.filter(x=>x.stage===k),t=l.filter(item);return l.length&&(!t.length||t.some(x=>!x.done_at))?k+'f':k}
  return D(e.shoot)>=today?'pre':D(e.give)>today?'shot':'give'}
 // 직접 고른 상태는 작업이 그보다 더 나아가면 풀리고 다시 자동으로 돌아간다
 const handSt=e=>{const x=ST[e.n];return x&&stsOf(e).includes(x.st)&&rank(autoSt(e))<=Math.max(rank(x.st),rank(x.base))?x.st:''};
@@ -176,7 +182,7 @@ const td=(e,k,n='없음')=>{const s=dateOf(e,k);return s?`<td class="${canEdit?'
 function dvCell(e){const st=stagesOf(e),n=nextOf(e),h=`<span class="dots" role="img" aria-label="전달 ${st.filter(k=>dv(e,k)).length}/${st.length}">${st.map(k=>`<i class="${dv(e,k)?'done':D(e[k])<today?'late':k===n?'cur':''}" title="${LABEL(e,k)} ${md(e[k])}${dv(e,k)?' 전달 완료':''}"></i>`).join('')}</span>`;
  return PAGE==='dash'?`<button type="button" class="cel" data-ed="dv" data-ep="${e.n}" aria-haspopup="dialog" aria-expanded="false">${h}</button>`:`<span class="cel off">${h}</span>`}
 function fbCell(e){const fb=todos().filter(x=>x.ep===e.n),op=fb.filter(x=>!x.done_at).length;
- return `<button type="button" class="cel go" data-open="${e.n}" data-fb>${fb.length?(op?`<b>${op}</b>건 남음 <span class="dim">/ ${fb.length}</span>`:`<span class="ok">${fb.length}건 모두 반영</span>`):'<span class="dim">없음</span>'}</button>`}
+ return `<button type="button" class="cel go" data-open="${e.n}" data-fb>${fb.length?(op?`<b>${op}</b>건 남음 <span class="dim">/ ${fb.length}</span>`:`<span class="ok">${fb.length}건 모두 반영</span>`):Object.keys(FSTAGE).some(k=>wrote(e.n,k))?'있음':'<span class="dim">없음</span>'}</button>`}
 function drawLists(){
  $('tb').innerHTML=planEps().map(e=>[e,EP.indexOf(e)]).map(([e,i])=>`<tr class="${doing(e)?'doing':''}"><th><button type="button" class="epl" data-open="${e.n}"><i class="tag c${i%3}"></i>${e.n}</button></th><td class="ec">${stBtn(e,'cel')}</td>${ROLES.map(x=>`<td class="pc">${pick(e,x[0])}</td>`).join('')}<td class="ec">${dvCell(e)}</td><td class="ec">${fbCell(e)}</td>${td(e,'shoot')}${['give','cut1','cut2','post1','post2','post3','clip','thumb','sdraft','pub'].map(k=>td(e,k,['give','post3','clip','sdraft'].includes(k)?'-':'없음')).join('')}${td(e,'s0')}${td(e,'s1')}</tr>`).join('');
 }
@@ -204,15 +210,15 @@ const fail=e=>{if(e.message==='auth'){stash=me&&{name:me.name,l:FB.filter(x=>dir
 // 저장 요청을 보내고, 되면 받아온 내용으로 화면을 다시 그린다
 async function act(a,body,done){say('저장 중');try{const j=await call(a,body);if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;draw();say(done||'저장했어요');return true}catch(e){fail(e);return false}}
 // 아직 저장 안 된 피드백 줄은 받아온 것보다 화면에 있는 것이 우선이다
-let URLS={},DONEUP={};const dirty=new Set(),gone=new Set(),busy=new Set();
+let URLS={},DONEUP={},CM=[];const dirty=new Set(),gone=new Set(),busy=new Set();
 function setData(d){const hold=new Map(FB.filter(x=>x.ghost||x.up||dirty.has(x.id)||busy.has(x.id)).map(x=>[x.id,x]));
  FB=(d.feedback||[]).filter(x=>!hold.has(x.id)&&!gone.has(x.id)&&!busy.has(x.id)).concat([...hold.values()]);
- Object.entries(d.img||{}).forEach(([p,u])=>{if(!URLS[p]||Date.now()-URLS[p].at>36e5)URLS[p]={u,at:Date.now()}});LK=d.links||[];DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);ST={};(d.status||[]).forEach(x=>ST[x.ep]=x);loaded=true}
+ CM=d.comments||[];Object.entries(d.img||{}).forEach(([p,u])=>{if(!URLS[p]||Date.now()-URLS[p].at>36e5)URLS[p]={u,at:Date.now()}});LK=d.links||[];DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);ST={};(d.status||[]).forEach(x=>ST[x.ep]=x);loaded=true}
 // 저장된 담당자와 날짜. 막대를 끌거나 담당자를 고르는 중이면 건드리지 않는다
 function setPlan(p){if(!p||dr||!pop.hidden||!ed.hidden)return;
  A={};p.assign.forEach(x=>(A[x.ep]=A[x.ep]||{})[x.role]=x.name);X={};p.dates.forEach(x=>(X[x.ep]=X[x.ep]||{})[x.stage]={s:x.s,d:x.d});applyDates();redraw()}
 const enter=j=>{checking=false;me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(stash&&stash.name===j.name){FB=stash.l;FB.forEach(x=>dirty.add(x.id));sched()}stash=null;if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;if(!mgr())gEd=null;setGuide(j.guide);setPlan(j.plan);setEdit(me.dates&&PAGE==='dash');draw()};
-function logout(t){dirty.clear();gone.clear();hist=[];redo=[];P=null;fbEp=null;URLS={};keep(null);me=null;people=null;FB=[];LK=[];DV={};ST={};AC=[];loaded=false;setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
+function logout(t){dirty.clear();gone.clear();hist=[];redo=[];P=null;fbEp=null;URLS={};CM=[];cm=null;keep(null);me=null;people=null;FB=[];LK=[];DV={};ST={};AC=[];loaded=false;setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
 async function session(){
  if(!tok)return false;
  try{enter(await call('me'));return true}
@@ -439,22 +445,22 @@ if(PAGE==='editor')$('v-home').addEventListener('click',e=>{const b=e.target.clo
 if(PAGE==='editor')$('v-home').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.url&&!e.isComposing)$('v-home').querySelector('[data-send]').click()});
 
 // ───── 피드백: 회차·차수마다 한 페이지, 한 줄이 한 블록 ─────
-// 블록 kind: todo 체크할 피드백, text 글, h 제목, img 사진(body는 캡션)
-const FT={todo:'체크할 피드백',text:'글',h:'제목',img:'사진',file:'파일'},BMAX=2000;
-const ft=(x,k=x.kind)=>k==='todo'&&DOCS[x.stage]?'할 일':FT[k];
+// 새 줄은 글이고 필요할 때만 체크리스트로 바꾼다. 기획안과 소스도 같은 방식이다
+// 블록 kind: todo 체크리스트, text 글, h 제목, img 사진(body는 캡션)
+const FT={todo:'체크리스트',text:'글',h:'제목',img:'사진',file:'파일'},BMAX=2000;
 const media=x=>x.kind==='img'||x.kind==='file';
 const fname=(e,k)=>DOCS[k]||FSTAGE[k];
 // 후반은 일정에 한 번만 있는 회차(티징)도 피드백에서는 1·2·3차로 나눈다
-const fstages=e=>Object.keys(FSTAGE).filter(k=>(k==='short'?e.s.length:k.startsWith('post')||e[k])||FB.some(x=>x.ep===e.n&&x.stage===k));
+const fstages=e=>Object.keys(FSTAGE).filter(k=>(k.startsWith('short')?e.s.length:k.startsWith('post')||e[k])||FB.some(x=>x.ep===e.n&&x.stage===k));
 const blocks=(ep,st)=>FB.filter(x=>x.ep===ep&&x.stage===st).sort((a,b)=>a.pos-b.pos||a.id-b.id);
 const byId=id=>FB.find(x=>x.id===+id);
 const isEp=()=>EP.find(e=>e.n===fbEp);
 let fbSt={},P=null,fbLast=null;try{fbLast=JSON.parse(localStorage.getItem('em24_fb'))}catch(e){} // P: 지금 쓰고 있는 페이지 {ep,stage}
-const epTabs=e=>epv?[...Object.keys(DOCS),...fstages(e)]:fstages(e);
+const epTabs=e=>[...Object.keys(DOCS),...fstages(e)];
 // 처음 열 차수: 안 끝난 피드백이 있는 차수, 없으면 가장 최근에 쓴 차수, 그것도 없으면 다음 마감 차수
 function stageOf(e){const l=epTabs(e);if(l.includes(fbSt[e.n]))return fbSt[e.n];if(epv)return 'plan';
- const has=t=>l.filter(k=>t.some(x=>x.ep===e.n&&x.stage===k)).pop();
- return has(todos().filter(x=>!x.done_at))||has(FB.filter(x=>!x.ghost))||(n=>n==='post2'&&!e.post1?'post1':l.includes(n)?n:l[0])(nextOf(e))}
+ const l2=fstages(e),has=t=>l2.filter(k=>t.some(x=>x.ep===e.n&&x.stage===k)).pop();
+ return has(todos().filter(x=>!x.done_at))||has(FB.filter(x=>!x.ghost))||(n=>n==='post2'&&!e.post1?'post1':l2.includes(n)?n:l2[0])(nextOf(e))}
 const rich=t=>{const m=/^(\s*[\[(]?\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-~–]\s*\d{1,2}:\d{2}(?::\d{2})?)?[\])]?)([\s\S]*)$/.exec(t);
  const l=s=>s.split(/(https?:\/\/[^\s<>"']+)/).map((v,i)=>i%2?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)).join('');
  return m?`<code>${esc(m[1])}</code>${l(m[2])}`:l(t)};
@@ -463,13 +469,21 @@ const IFL='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 1.75H4.25a1 1
 const fileUrl=x=>{const u=srcOf(x);return u&&!/\.(pdf|mp4)$/i.test(x.body)?u+(u.includes('?')?'&':'?')+'download='+encodeURIComponent(x.body):u};
 const srcOf=x=>x.blob||(URLS[x.img]||{}).u||'';
 function blk(x,w){
- const tx=w?`<div class="tx" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="${ft(x)}${x.kind==='img'?' 캡션':''}" data-ph="${x.ghost&&DOCS[x.stage]?{plan:'기획안 쓰기',src:'링크나 파일 넣기'}[x.stage]:{todo:DOCS[x.stage]?'할 일':'피드백 쓰기',text:'글 쓰기',h:'제목',img:'캡션'}[x.kind]}">${rich(x.body)}</div>`
+ const tx=w?`<div class="tx" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="${FT[x.kind]}${x.kind==='img'?' 캡션':''}" data-ph="${x.ghost?{plan:'기획안 쓰기',src:'소스 쓰기'}[x.stage]||'피드백 쓰기':{todo:'체크리스트',text:'글 쓰기',h:'제목',img:'캡션'}[x.kind]}">${rich(x.body)}</div>`
   :x.body?`<div class="tx">${rich(x.body)}</div>`:'';
- const doc=!!DOCS[x.stage],tag=x.kind==='todo'&&!doc?(w?`<button type="button" class="tg ${SRC[x.src]||'s-in'}" data-src aria-haspopup="dialog" aria-label="누구 피드백: ${esc(x.src)}">${esc(x.src)}</button>`:`<span class="tg ${SRC[x.src]||'s-in'}">${esc(x.src)}</span>`):'';
- return `<div class="bk k-${x.kind}${x.kind==='todo'&&x.done_at?' done':''}${x.pin&&!x.done_at?' pin':''}${x.up?' up':''}${x.ghost&&doc?' gh':''}" data-id="${x.id}">${w?'<button type="button" class="hdl" aria-label="줄 메뉴" aria-haspopup="dialog"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M3 3.5h.01M7 3.5h.01M3 8h.01M7 8h.01M3 12.5h.01M7 12.5h.01"/></svg></button>':''}${
-  x.kind==='todo'?`<input type="checkbox" data-done ${x.done_at?'checked':''} aria-label="반영 완료">`:''}${
+ const doc=!!DOCS[x.stage],chk=x.kind==='todo'||item(x),tag=x.kind==='todo'&&!doc?(w?`<button type="button" class="tg ${SRC[x.src]||'s-in'}" data-src aria-haspopup="dialog" aria-label="누구 피드백: ${esc(x.src)}">${esc(x.src)}</button>`:`<span class="tg ${SRC[x.src]||'s-in'}">${esc(x.src)}</span>`):'';
+ return `<div class="bk k-${x.kind}${chk&&x.done_at?' done':''}${x.pin&&!x.done_at?' pin':''}${x.up?' up':''}${x.ghost?' gh':''}" data-id="${x.id}">${w?'<button type="button" class="hdl" aria-label="줄 메뉴" aria-haspopup="dialog"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M3 3.5h.01M7 3.5h.01M3 8h.01M7 8h.01M3 12.5h.01M7 12.5h.01"/></svg></button>':''}${
+  x.kind==='todo'||chk&&!w?`<input type="checkbox" data-done ${x.done_at?'checked':''} aria-label="반영 완료">`:''}${
   x.kind==='file'?(x.up?`<span class="fl">${IFL}<b>${esc(x.body)}</b><em>올리는 중</em></span>`:`<a class="fl" href="${esc(fileUrl(x))}" target="_blank" rel="noopener" draggable="false">${IFL}<b>${esc(x.body)}</b></a>`):x.kind==='img'?`<div class="fig"><button type="button" class="zm" data-zoom aria-label="사진 크게 보기"><img src="${esc(srcOf(x))}" alt="${esc(x.body)}" draggable="false"></button>${tx}</div>`:`${x.pin&&x.kind==='todo'?'<b class="star">중요</b>':''}${tx}`}${
-  x.kind==='todo'&&x.done_at&&!doc?`<span class="by">${esc(x.done_by)} 반영</span>`:''}${tag}</div>`}
+  chk&&x.done_at&&!doc?`<span class="by">${esc(x.done_by)} 반영</span>`:''}${!doc&&!x.ghost&&!x.up&&x.kind!=='h'?`<button type="button" class="btn sm txt cmb" data-cm>코멘트</button>`:''}${tag}${doc?'':cmts(x)}</div>`}
+// 줄 아래 코멘트. 로그인한 사람은 누구나 달고, 지우는 건 쓴 사람과 PD·PM만
+let cm=null; // 쓰고 있는 코멘트 {id:줄, t:글}
+const kst=t=>md(iso(Math.floor((Date.parse(t)+9*36e5)/864e5)));
+function cmts(x){const l=CM.filter(c=>c.fb_id===x.id),o=cm&&cm.id===x.id;
+ return l.length||o?`<div class="cms">${l.map(c=>`<div class="cmt"><b>${esc(c.author)}</b><span>${rich(c.body)}</span><em>${kst(c.created_at)}</em>${c.author===me.name||mgr()?`<button type="button" class="btn sm txt" data-cmdel="${c.id}">지우기</button>`:''}</div>`).join('')}${o?`<div class="cmt"><input class="cmi" maxlength="500" aria-label="코멘트" placeholder="코멘트" enterkeyhint="send" value="${esc(cm.t)}"><button type="button" class="btn sm pri" data-cmsend>남기기</button></div>`:''}</div>`:''}
+async function sendCm(){if(!cm||cm.busy)return;const o=cm,t=o.t.trim();if(!t){cm=null;return drawFb()}o.busy=true;
+ try{await flush();CM=(await call('fb_cmt',{id:o.id,body:t})).comments;if(cm===o)cm=null;say('코멘트를 남겼어요')}catch(e){o.busy=false;fail(e)}
+ if(tab==='fb'&&me)drawFb()}
 // 회차 페이지 위쪽: 일정표와 같은 칸을 그대로 쓴다
 function epHead(e){const row=(k,t,v)=>`<div><dt><svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>${t}</dt><dd>${v}</dd></div>`,d=k=>dcell(e,k,full(dateOf(e,k))+(k==='shoot'&&e.est?' 예상':''));
  return `<a class="back" href="#plan" data-back>‹ ${PLAN}</a><h1>${e.n}</h1><dl class="prop">${row('st','상태',stBtn(e,'gst'))}${ROLES.map(([k,t])=>row('who',t,pick(e,k))).join('')}${row('check','전달',dvCell(e))}${row('date','촬영',d('shoot'))}${row('date','발행',d('pub'))}</dl>`}
@@ -483,10 +497,10 @@ function drawFb(){
  if(fbEp===null)fbEp=mgr()?(EP.find(e=>D(e.pub)>=today)||EP[0]).n:hasMine?'mine':'open';
  const e=isEp(),st=e&&stageOf(e),w=!!e&&mgr(),cnt=(n,k)=>ops.filter(x=>x.ep===n&&(!k||x.stage===k)).length;
  P=w?{ep:e.n,stage:st}:null;if(P&&!epv)try{localStorage.setItem('em24_fb',JSON.stringify(fbLast=[e.n,st]))}catch(x){}
- const head=(g,k)=>ptag((A[g.n]||{})[k==='short'?'post':roleOf(k)]);
+ const head=(g,k)=>ptag((A[g.n]||{})[roleOf(k)]);
  let body='';
- if(e)body=`<div class="tabs" role="group" aria-label="차수 고르기">${epTabs(e).map((k,i)=>`${epv&&i===2?'<span>피드백</span>':''}<button type="button" data-s="${k}" aria-pressed="${k===st}">${fname(e,k)}<i>${cnt(e.n,k)||''}</i></button>`).join('')}</div>
-  ${epv?'':`<h1 class="pt">${e.n} ${fname(e,st)}</h1><div class="pm">${head(e,st)}</div>`}${st==='src'?epLinks(e):''}
+ if(e)body=`<div class="tabs" role="group" aria-label="차수 고르기">${epTabs(e).map((k,i)=>`${i===2?'<span>피드백</span>':''}<button type="button" data-s="${k}" aria-pressed="${k===st}" class="${wrote(e.n,k)?'has':''}">${fname(e,k)}<i>${cnt(e.n,k)||''}</i></button>`).join('')}</div>
+  ${epv?'':`<h1 class="pt">${e.n} ${fname(e,st)}</h1>${DOCS[st]?'':`<div class="pm">${head(e,st)}</div>`}`}${st==='src'?epLinks(e):''}
   ${w?`<div id="pg"></div><div id="pend"></div>`:view1(blocks(e.n,st))||(st==='src'&&LK.some(x=>x.ep===e.n)?'':`<p class="empty">아직 올라온 ${DOCS[st]||'피드백'}${st==='src'?'가':'이'} 없어요.</p>`)}`;
  else{const gs=[];EP.forEach(g=>{if(fbEp==='mine'&&!m.includes(g.n))return;fstages(g).forEach(k=>{const h=view1(fbEp==='open'?openOnly(blocks(g.n,k)):blocks(g.n,k));if(h)gs.push(`<section class="fbg"><h2><button type="button" data-f="${g.n}" data-s="${k}">${g.n} ${fname(g,k)}</button>${head(g,k)}</h2>${h}</section>`)})});
   body=gs.join('')||`<p class="empty">${fbEp==='open'?'안 끝난 피드백이 없어요.':'맡은 회차에 올라온 피드백이 아직 없어요.'}</p>`}
@@ -497,17 +511,17 @@ function drawFb(){
 function counts(){if(tab!=='fb'||!me)return;const o=todos().filter(x=>!x.done_at),n=(l,b)=>{const i=b&&b.querySelector('i');if(i)i.textContent=l.length||''};
  n(openFb(),document.querySelector('#nav [data-v=fb]'));
  V.querySelectorAll('.pills [data-f]').forEach(b=>n(b.dataset.f==='open'?o:o.filter(x=>x.ep===b.dataset.f),b));
- V.querySelectorAll('.tabs [data-s]').forEach(b=>n(o.filter(x=>x.ep===fbEp&&x.stage===b.dataset.s),b))}
+ V.querySelectorAll('.tabs [data-s]').forEach(b=>{n(o.filter(x=>x.ep===fbEp&&x.stage===b.dataset.s),b);b.classList.toggle('has',wrote(fbEp,b.dataset.s))})}
 const view1=l=>l.filter(x=>media(x)?x.img:x.body.trim()).map(x=>blk(x)).join('');
 // 안 끝난 피드백과 그 아래 붙은 사진·글만 남긴다
-const openOnly=l=>{let on=false;return l.filter(x=>{if(x.kind==='todo')on=!x.done_at&&!!x.body.trim();else if(x.kind==='h')on=false;return on})};
+const openOnly=l=>{let on=false;return l.filter(x=>{if(item(x))on=!x.done_at&&!!x.body.trim();else if(x.kind==='h')on=false;return on})};
 
 // ── 쓰기 ──
 const list=()=>P?blocks(P.ep,P.stage):[];
 const elOf=id=>$('pg')&&$('pg').querySelector(`[data-id="${id}"]`), txOf=id=>elOf(id)?.querySelector('.tx');
 const textOf=t=>t.textContent.replace(/\n$/,'');
 let lastId=0;
-const mk=o=>({id:lastId=Math.max(lastId+1,Date.now()*1000+Math.floor(Math.random()*1000)),...P,src:'내부',kind:DOCS[P.stage]?'text':'todo',body:'',pin:false,img:null,author:me.name,created_at:new Date().toISOString(),done_by:null,done_at:null,pos:0,...o});
+const mk=o=>({id:lastId=Math.max(lastId+1,Date.now()*1000+Math.floor(Math.random()*1000)),...P,src:'내부',kind:'text',body:'',pin:false,img:null,author:me.name,created_at:new Date().toISOString(),done_by:null,done_at:null,pos:0,...o});
 // 바뀐 블록만 다시 만들어서 사진이 깜빡이지 않게 한다
 function paint(id,at){
  if(!list().length)FB.push(mk({ghost:true,pos:1}));
@@ -609,11 +623,12 @@ const turn=(x,kind)=>{x.kind=kind;if(kind!=='todo')x.pin=false;touch(x)};
 function move(x,i){const l=list().filter(v=>v!==x);snap();x.pos=slot(l,i);touch(x);paint()}
 function lineMenu(el){const x=byId(el.closest('.bk').dataset.id),l=list(),i=l.indexOf(x),go=f=>()=>{snap();f();touch(x);paint(x.id,-1)};
  openMenu(el,'줄 메뉴',[
+  ...(x.kind==='text'&&item(x)&&x.body.trim()?[{t:x.done_at?'반영 취소':'반영 완료',f:()=>setDone(x,!x.done_at)}]:[]),
   ...(x.kind==='todo'?[{t:x.pin?'중요 해제':'중요',f:go(()=>x.pin=!x.pin)}]:[]),
-  ...(media(x)?[]:['todo','text','h'].filter(k=>k!==x.kind).map(k=>({t:ft(x,k)+'로 바꾸기',f:go(()=>turn(x,k))}))),
+  ...(media(x)?[]:['todo','text','h'].filter(k=>k!==x.kind).map(k=>({t:FT[k]+'로 바꾸기',f:go(()=>turn(x,k))}))),
   ...(i?[{t:'위로',f:()=>move(x,i-1)}]:[]),...(i<l.length-1?[{t:'아래로',f:()=>move(x,i+1)}]:[]),
-  {t:'지우기',cls:'bad',f:()=>{snap();drop(x);const n=list()[Math.max(0,i-1)];paint(n&&n.id,-1)}}],0,`<div class="edh">${esc(x.author)} · ${md(iso(Math.floor((Date.parse(x.created_at)+9*36e5)/864e5)))}</div>`)}
-function slashMenu(x,q){const it=['todo','text','h'].filter(k=>!q||ft(x,k).replace(/ /g,'').includes(q)).map(k=>({t:ft(x,k),f:()=>{snap();x.body='';touch(x);turn(x,k);paint(x.id,0)}}));
+  {t:'지우기',cls:'bad',f:()=>{snap();drop(x);const n=list()[Math.max(0,i-1)];paint(n&&n.id,-1)}}],0,`<div class="edh">${esc(x.author)} · ${kst(x.created_at)}</div>`)}
+function slashMenu(x,q){const it=['todo','text','h'].filter(k=>!q||FT[k].replace(/ /g,'').includes(q)).map(k=>({t:FT[k],f:()=>{snap();x.body='';touch(x);turn(x,k);paint(x.id,0)}}));
  it.length?openMenu(elOf(x.id),'넣기',it,1):closeMenu()}
 
 const V=$('v-fb'),ctx=t=>{const t2=t.closest?.('#pg .tx');return t2&&{t:t2,x:byId(t2.closest('.bk').dataset.id)}};
@@ -627,7 +642,7 @@ V.addEventListener('input',e=>{const c=ctx(e.target);if(!c)return;const {t,x}=c;
 V.addEventListener('focusout',e=>{const c=ctx(e.target);if(!c||!c.x)return;const {t,x}=c,h=rich(x.body);if(t.innerHTML!==h)t.innerHTML=h;const n=elOf(x.id);if(n)n._h=blk(x,1);if(mn&&mn.slash)closeMenu()});
 V.addEventListener('keydown',e=>{
  if(e.isComposing||e.keyCode===229||!P)return;const mod=e.ctrlKey||e.metaKey;
- if(mod&&!e.altKey&&/^[zy]$/i.test(e.key)&&e.target.closest('#pg')){e.preventDefault();return e.shiftKey||/y/i.test(e.key)?undo(redo,hist):undo(hist,redo)}
+ if(mod&&!e.altKey&&/^[zy]$/i.test(e.key)&&e.target.closest('#pg')&&!e.target.matches('.cmi')){e.preventDefault();return e.shiftKey||/y/i.test(e.key)?undo(redo,hist):undo(hist,redo)}
  if(e.target.matches('.zm,.fl')&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();const x=byId(e.target.closest('.bk').dataset.id),i=list().indexOf(x);snap();drop(x);const n=list()[Math.max(0,i-1)];return paint(n&&n.id,-1)}
  const c=ctx(e.target);if(!c)return;const {t,x}=c;
  if(mn&&mn.slash){const b=[...fm.querySelectorAll('button')];
@@ -638,7 +653,7 @@ V.addEventListener('keydown',e=>{
   if(!b&&x.kind!=='text'&&x.kind!=='img'){turn(x,'text');return paint(x.id,0)}
   if(!a&&!z&&b&&x.kind!=='img'){add(i,{src:x.src,kind:x.kind});return paint(x.id,0)}
   if(x.kind==='img'){const n=add(i+1,{});return paint(n.id,0)}
-  x.body=b.slice(0,a);touch(x);const n=add(i+1,{src:x.src,kind:x.kind==='text'||DOCS[x.stage]&&x.kind==='h'?'text':'todo',body:b.slice(z)});return paint(n.id,0)}
+  x.body=b.slice(0,a);touch(x);const n=add(i+1,{src:x.src,kind:x.kind==='todo'?'todo':'text',body:b.slice(z)});return paint(n.id,0)}
  if(e.key==='Backspace'&&!a&&!z&&!mod){
   if(x.kind==='img')return;e.preventDefault();
   if(x.kind!=='text'){snap();turn(x,'text');return paint(x.id,0)}
@@ -650,28 +665,34 @@ V.addEventListener('keydown',e=>{
   if(r&&b&&(up?r.top-q.top>14:q.bottom-r.bottom>14))return;
   let j=i+(up?-1:1);while(l[j]&&l[j].kind==='file')j+=up?-1:1;const n=l[j];if(n){e.preventDefault();putCaret(n.id,Math.min(a,n.body.length))}}});
 function putText(text,c){
- const ls=text.replace(/\r/g,'').split('\n').map(s=>s.replace(/^\s*[-•*]\s+/,'').trim()).filter(Boolean).map(s=>s.slice(0,BMAX));if(!ls.length)return;
- if(c&&(ls.length<2||c.x.kind==='img')){document.execCommand('insertText',false,ls.join(' '));return}
- snap();let i,src='내부',kind=DOCS[P.stage]?'text':'todo',rest='';
- if(c){const [a,z]=offs(c.t),b=c.x.body;i=list().indexOf(c.x)+1;src=c.x.src;if(c.x.kind==='text')kind='text';rest=b.slice(z);c.x.body=(b.slice(0,a)+ls.shift()).slice(0,BMAX);touch(c.x)}
- else{const l=list(),e=l[l.length-1];if(e&&!e.body&&e.kind!=='img')drop(e);i=list().length}
- let n;ls.forEach((s,j)=>n=add(i+j,{src,kind,body:s}));const at=n.body.length;n.body=(n.body+rest).slice(0,BMAX);paint(n.id,at)}
+ // 붙여넣은 글의 [ ]는 체크리스트로, 체크리스트 안에 넣으면 줄마다 체크리스트로 나눈다
+ const BOX=/^(?:[-•*]\s+)?\[[ xX]?\]\s+/,td=c&&c.x.kind==='todo';
+ const ls=text.replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const k=td||BOX.test(s)?'todo':'text';return{kind:k,body:(k==='todo'?s.replace(BOX,'').replace(/^[-•*]\s+/,''):s).slice(0,BMAX)}}).filter(o=>o.body);if(!ls.length)return;
+ if(c&&(ls.length<2||c.x.kind==='img')){document.execCommand('insertText',false,ls.map(o=>o.body).join(' '));return}
+ snap();let i,src='내부',rest='';
+ if(c){const [a,z]=offs(c.t),b=c.x.body,o=ls.shift();i=list().indexOf(c.x)+1;src=c.x.src;rest=b.slice(z);c.x.body=(b.slice(0,a)+o.body).slice(0,BMAX);if(!b&&c.x.kind==='text')c.x.kind=o.kind;touch(c.x)}
+ else{const l=list(),e=l[l.length-1];if(e&&!e.body&&!media(e))drop(e);i=list().length}
+ let n;ls.forEach((o,j)=>n=add(i+j,{src,...o}));const at=n.body.length;n.body=(n.body+rest).slice(0,BMAX);paint(n.id,at)}
 // 줄 밖에서 붙여넣어도 맨 아래에 들어간다
 document.addEventListener('paste',e=>{if(tab!=='fb'||!P||!me||document.querySelector('dialog[open]'))return;const c=ctx(e.target);if(!c&&typing())return;
  const d=e.clipboardData,fs=[...d.files],t=d.getData('text/plain');e.preventDefault();
  if(fs.length&&(!t.trim()||fs.some(f=>f.name===t.trim())))addFiles(fs,c?list().indexOf(c.x)+1:list().length);else putText(t,c)});
-V.addEventListener('change',async e=>{
- const c=e.target.closest('[data-done]');if(!c)return;const x=byId(c.closest('.bk').dataset.id),on=c.checked,old=[x.done_by,x.done_at];
- const set=(a,b)=>{const v=byId(x.id);if(v){v.done_by=a;v.done_at=b}draw()};
- if(x.ghost||!x.body.trim()){c.checked=false;return}
+async function setDone(x,on){const old=[x.done_by,x.done_at],set=(a,b)=>{const v=byId(x.id);if(v){v.done_by=a;v.done_at=b}draw()};
  set(...(on?[me.name,new Date().toISOString()]:[null,null]));say('저장 중');
- try{await flush();await call('fb_done',{id:x.id,done:on});say(on?'반영 완료로 표시했어요':'다시 열었어요')}catch(err){set(...old);fail(err)}});
+ try{await flush();await call('fb_done',{id:x.id,done:on});say(on?'반영 완료로 표시했어요':'다시 열었어요')}catch(err){set(...old);fail(err)}}
+V.addEventListener('change',e=>{const c=e.target.closest('[data-done]');if(!c)return;const x=byId(c.closest('.bk').dataset.id);
+ if(x.ghost||!x.body.trim()){c.checked=false;return}setDone(x,c.checked)});
+V.addEventListener('input',e=>{if(cm&&e.target.matches('.cmi'))cm.t=e.target.value});
+V.addEventListener('keydown',e=>{if(!e.target.matches('.cmi')||e.isComposing)return;if(e.key==='Enter'){e.preventDefault();sendCm()}else if(e.key==='Escape'){cm=null;drawFb()}});
 V.addEventListener('click',e=>{
  const a=e.target.closest('#pg a');if(a){e.preventDefault();open(a.href,'_blank','noopener');return}
  const b=e.target.closest('button');
  if(!b){if(e.target.id==='pend'&&P){const l=list(),n=l[l.length-1];if(n&&!n.body&&n.kind!=='img')return putCaret(n.id);snap();paint(add(l.length,{src:n?n.src:'내부'}).id,0)}return}
  const d=b.dataset;
  if(d.f||d.s){flush();if(d.f)fbEp=d.f;if(d.s)fbSt[fbEp]=d.s;hist=[];redo=[];drawFb();if(d.f&&d.s)scrollTo(0,0)}
+ else if('cm' in d){const id=+b.closest('.bk').dataset.id;cm=cm&&cm.id===id?null:{id,t:''};drawFb();V.querySelector('.cmi')?.focus({preventScroll:true})}
+ else if('cmsend' in d)sendCm();
+ else if(d.cmdel)call('fb_cmt_del',{id:+d.cmdel}).then(j=>{CM=j.comments;say('코멘트를 지웠어요');if(tab==='fb'&&me)drawFb()},fail);
  else if('zoom' in d){$('lbi').src=b.querySelector('img').src;$('lb').showModal()}
  else if('src' in d){const x=byId(b.closest('.bk').dataset.id);mn&&mn.el===b?closeMenu(1):openMenu(b,'누구 피드백',Object.keys(SRC).map(s=>({t:`<span class="tg ${SRC[s]}">${s}</span>`,on:s===x.src,f:()=>{snap();x.src=s;touch(x);paint(x.id,-1)}})))}
  else if(b.matches('.hdl')&&!e.detail)lineMenu(b)});
