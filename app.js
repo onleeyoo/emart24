@@ -103,7 +103,7 @@ const dcell=(e,k,t)=>canEdit&&dateOf(e,k)?`<button type="button" class="cel" dat
 
 // ───── 진행 상태 ─────
 // 회차 페이지에는 피드백 차수 말고 기획안(plan)과 소스(src)도 있다. 그 안의 체크는 피드백으로 세지 않는다
-const DOCS={plan:'기획안',src:'소스'};
+const DOCS={plan:'기획안',splan:'숏폼 기획안',src:'소스'};
 // 반영할 피드백 줄. 체크리스트와 글 모두 편집자가 줄마다 반영 체크를 한다
 const item=x=>(x.kind==='todo'||x.kind==='text')&&!DOCS[x.stage];
 const todos=()=>FB.filter(x=>item(x)&&x.body.trim());
@@ -492,7 +492,7 @@ const blocks=(ep,st)=>FB.filter(x=>x.ep===ep&&x.stage===st).sort((a,b)=>a.pos-b.
 const byId=id=>FB.find(x=>x.id===+id);
 const isEp=()=>EP.find(e=>e.n===fbEp);
 let fbSt={},P=null,fbLast=null;try{fbLast=JSON.parse(localStorage.getItem('em24_fb'))}catch(e){} // P: 지금 쓰고 있는 페이지 {ep,stage}
-const epTabs=e=>[...Object.keys(DOCS),...fstages(e)];
+const epTabs=e=>[...Object.keys(DOCS).filter(k=>k!=='splan'||e.s.length),...fstages(e)];
 // 처음 열 차수: 안 끝난 피드백이 있는 차수, 없으면 가장 최근에 쓴 차수, 그것도 없으면 다음 마감 차수
 function stageOf(e){const l=epTabs(e);if(l.includes(fbSt[e.n]))return fbSt[e.n];if(epv)return 'plan';
  const l2=fstages(e),has=t=>l2.filter(k=>t.some(x=>x.ep===e.n&&x.stage===k)).pop();
@@ -522,13 +522,13 @@ const IFL='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 1.75H4.25a1 1
 const fileUrl=x=>{const u=srcOf(x);return u&&!/\.(pdf|mp4)$/i.test(x.body)?u+(u.includes('?')?'&':'?')+'download='+encodeURIComponent(x.body):u};
 const srcOf=x=>x.blob||(URLS[x.img]||{}).u||'';
 function blk(x,w){
- const tx=w?`<div class="tx" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="${FT[x.kind]}${x.kind==='img'?' 캡션':''}" data-ph="${x.ghost?{plan:'기획안 쓰기',src:'소스 쓰기'}[x.stage]||'피드백 쓰기':{todo:'체크리스트',text:'글 쓰기',h:'제목',img:'캡션'}[x.kind]}">${rich(x.body)}</div>`
+ const tx=w?`<div class="tx" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="${FT[x.kind]}${x.kind==='img'?' 캡션':''}" data-ph="${x.ghost?{plan:'편집 참고사항 쓰기',splan:'숏폼 기획안 쓰기',src:'소스 쓰기'}[x.stage]||'피드백 쓰기':{todo:'체크리스트',text:'글 쓰기',h:'제목',img:'캡션'}[x.kind]}">${rich(x.body)}</div>`
   :x.body?`<div class="tx">${rich(x.body)}</div>`:'';
  const doc=!!DOCS[x.stage],chk=x.kind==='todo'||item(x),tag=x.kind==='todo'&&!doc?(w?`<button type="button" class="tg ${SRC[x.src]||'s-in'}" data-src aria-haspopup="dialog" aria-label="누구 피드백: ${esc(x.src)}">${esc(x.src)}</button>`:`<span class="tg ${SRC[x.src]||'s-in'}">${esc(x.src)}</span>`):'';
  return `<div class="bk k-${x.kind}${chk&&x.done_at?' done':''}${x.pin&&!x.done_at?' pin':''}${x.up?' up':''}${x.ghost?' gh':''}" data-id="${x.id}">${w?'<button type="button" class="hdl" aria-label="줄 메뉴" aria-haspopup="dialog"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M3 3.5h.01M7 3.5h.01M3 8h.01M7 8h.01M3 12.5h.01M7 12.5h.01"/></svg></button>':''}${
   x.kind==='todo'||chk&&!w?`<input type="checkbox" data-done ${x.done_at?'checked':''} aria-label="반영 완료">`:''}${
   x.kind==='file'?(x.up?`<span class="fl">${IFL}<b>${esc(x.body)}</b><em>올리는 중</em></span>`:`<a class="fl" href="${esc(fileUrl(x))}" target="_blank" rel="noopener" draggable="false">${IFL}<b>${esc(x.body)}</b></a>`):x.kind==='img'?`<div class="fig"><button type="button" class="zm" data-zoom aria-label="사진 크게 보기"><img src="${esc(srcOf(x))}" alt="${esc(x.body)}" draggable="false"></button>${tx}</div>`:`${x.pin&&x.kind==='todo'?'<b class="star">중요</b>':''}${tx}`}${
-  chk&&x.done_at&&!doc?`<span class="by">${esc(x.done_by)} 반영</span>`:''}${!doc&&x.kind!=='h'?`<button type="button" class="btn sm txt cmb" data-cm>코멘트</button>`:''}${tag}${doc?'':cmts(x)}</div>`}
+  chk&&x.done_at&&!doc?`<span class="by">${esc(x.done_by)} 반영</span>`:''}${w&&x.kind==='text'?`<button type="button" class="btn sm txt cmb ckb" data-tock>체크리스트</button>`:''}${w&&x.kind==='h'&&x.stage==='src'?`<button type="button" class="btn sm txt" data-pick>파일 첨부</button>`:''}${!doc&&x.kind!=='h'?`<button type="button" class="btn sm txt cmb" data-cm>코멘트</button>`:''}${tag}${doc?'':cmts(x)}</div>`}
 // 줄 아래 코멘트. 로그인한 사람은 누구나 달고, 지우는 건 쓴 사람과 PD·PM만
 let cm=null; // 쓰고 있는 코멘트 {id:줄, t:글}
 const kst=t=>md(iso(Math.floor((Date.parse(t)+9*36e5)/864e5)));
@@ -542,6 +542,13 @@ const fdLink=(ep,t='드라이브 폴더 열기')=>FD[ep]?`<a href="${esc(FD[ep])
 function epHead(e){const row=(k,t,v)=>`<div><dt>${ico(k)}${t}</dt><dd>${v}</dd></div>`,d=k=>dcell(e,k,full(dateOf(e,k))+(k==='shoot'&&e.est?' 예상':''));
  return `${epv?`<a class="back" href="#plan" data-back>‹ ${PLAN}</a>`:''}<h1>${e.n}</h1><dl class="prop">${row('st','상태',stBtn(e,'gst'))}${ROLES.map(([k,t])=>row('who',t,pick(e,k))).join('')}${row('date','촬영',d('shoot'))}${row('date','발행',d('pub'))}${FD[e.n]?row('dir','드라이브',fdLink(e.n,'폴더 열기')):''}</dl>`}
 const epLinks=e=>LK.filter(x=>x.ep===e.n).map(x=>`<div class="lk"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a></div>`).join('');
+// 파일 놓는 자리. 끌어다 놓아도 되고 눌러서 골라도 된다. 기획안은 파일이 먼저라 맨 위에 둔다
+const TOPF={plan:'기획안 파일',splan:'숏폼 기획안 파일'};
+const dzone=st=>`<button type="button" class="dz${TOPF[st]?' top':''}" data-pick><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10.5v-8M4.8 5.5 8 2.3l3.2 3.2M2.5 10v2.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V10"/></svg><span><b>${TOPF[st]||(DOCS[st]?'파일':'사진·파일')}</b> 끌어다 놓기 또는 눌러서 선택</span></button>`;
+// 놓는 자리로 온 파일이 들어갈 순서: 기획안은 맨 위 파일들 바로 뒤, 나머지는 맨 아래
+const dzAt=()=>{const l=list();if(!TOPF[P.stage])return l.length;const i=l.findIndex(x=>!media(x));return i<0?l.length:i};
+// 소스의 제목 아래 묶음 끝(빈 줄은 건너뛴다)
+const secAt=id=>{const l=list(),h=l.findIndex(x=>x.id===id);if(h<0)return l.length;let n=h+1,i=n;while(l[n]&&l[n].kind!=='h'){n++;if(media(l[n-1])||l[n-1].body.trim())i=n}return i};
 function drawFb(){
  const L=planEps(),hasMine=PAGE==='editor'&&L.length;
  // 글을 쓰는 중에는 다시 그리지 않는다
@@ -555,9 +562,9 @@ function drawFb(){
  P=w?{ep:e.n,stage:st}:null;if(P&&!epv)try{localStorage.setItem('em24_fb',JSON.stringify(fbLast=[e.n,st]))}catch(x){}
  const head=(g,k)=>ptag((A[g.n]||{})[roleOf(k)]);
  let body='';
- if(e)body=`<div class="tabs" role="group" aria-label="차수 고르기">${epTabs(e).map((k,i)=>`${i===2?'<span>피드백</span>':''}<button type="button" data-s="${k}" aria-pressed="${k===st}" class="${wrote(e.n,k)?'has':''}">${fname(e,k)}</button>`).join('')}</div>
+ if(e)body=`<div class="tabs" role="group" aria-label="차수 고르기">${epTabs(e).map((k,i,l)=>`${!DOCS[k]&&DOCS[l[i-1]]?'<span>피드백</span>':''}<button type="button" data-s="${k}" aria-pressed="${k===st}" class="${wrote(e.n,k)?'has':''}">${fname(e,k)}</button>`).join('')}</div>
   ${st==='src'?epLinks(e):''}
-  ${w?`<div id="pg"></div><div id="pend"></div>`:view1(blocks(e.n,st))||(st==='src'&&LK.some(x=>x.ep===e.n)?'':`<p class="empty">아직 올라온 ${DOCS[st]||'피드백'}${st==='src'?'가':'이'} 없어요.</p>`)}`;
+  ${w?`${TOPF[st]?dzone(st):''}<div id="pg"></div><div class="pbar"><button type="button" class="btn" data-ck><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="m5.2 8.2 2 2 3.6-4.2"/></svg>체크리스트</button>${TOPF[st]?'':dzone(st)}</div><div id="pend"></div>`:view1(blocks(e.n,st))||(st==='src'&&LK.some(x=>x.ep===e.n)?'':`<p class="empty">아직 올라온 ${DOCS[st]||'피드백'}${st==='src'?'가':'이'} 없어요.</p>`)}`;
  else{const gs=[];L.forEach(g=>{fstages(g).forEach(k=>{const h=view1(blocks(g.n,k));if(h)gs.push(`<section class="fbg"><h2><button type="button" data-f="${g.n}" data-s="${k}">${g.n} ${fname(g,k)}</button>${head(g,k)}${fdLink(g.n)}</h2>${h}</section>`)})});
   body=gs.join('')||`<p class="empty">맡은 회차에 올라온 피드백이 아직 없어요.</p>`}
  $('v-fb').innerHTML=(epv?'':`<div class="pills" role="group" aria-label="회차 고르기">${hasMine?`<button type="button" data-f="mine" aria-pressed="${fbEp==='mine'}">내 회차</button>`:''}${L.map(g=>`<button type="button" data-f="${g.n}" aria-pressed="${fbEp===g.n}">${g.n}</button>`).join('')}</div>`)+(e?epHead(e):'')+body;
@@ -745,6 +752,9 @@ V.addEventListener('click',e=>{
  const d=b.dataset;
  if(d.f||d.s){flush();if(d.f)fbEp=d.f;if(d.s)fbSt[fbEp]=d.s;hist=[];redo=[];drawFb();if(d.f&&d.s)scrollTo(0,0)}
  else if('cm' in d){const id=+b.closest('.bk').dataset.id;cm=cm&&cm.id===id?null:{id,t:''};drawFb();V.querySelector('.cmi')?.focus({preventScroll:true})}
+ else if('tock' in d){const x=byId(b.closest('.bk').dataset.id);snap();turn(x,'todo');paint(x.id,-1)}
+ else if('ck' in d){const l=list(),n=l[l.length-1];snap();if(n&&n.kind==='text'&&!n.body.trim()){turn(n,'todo');paint(n.id,0)}else if(n&&n.kind==='todo'&&!n.body.trim())putCaret(n.id,0);else paint(add(l.length,{kind:'todo',src:n?n.src:'내부'}).id,0)}
+ else if('pick' in d){pickAt=[P.ep,P.stage,+b.closest('.bk')?.dataset.id];pick2.value='';pick2.click()}
  else if('cmsend' in d)sendCm();
  else if(d.cmdel)call('fb_cmt_del',{id:+d.cmdel}).then(j=>{CM=j.comments;say('코멘트를 지웠어요');if(tab==='fb'&&me)drawFb()},fail);
  else if('zoom' in d){$('lbi').src=b.querySelector('img').src;$('lb').showModal()}
@@ -758,6 +768,10 @@ let imT=0;V.addEventListener('error',e=>{if(e.target.tagName!=='IMG'||Date.now()
 const mark=(n,i)=>{document.querySelectorAll('.bk.da,.bk.db').forEach(v=>v.classList.remove('da','db'));if(n===null)return;const c=[...$('pg').children];if(c[i])c[i].classList.add('da');else c[c.length-1]?.classList.add('db')};
 const gap=y=>{const c=[...$('pg').children],i=c.findIndex(n=>{const r=n.getBoundingClientRect();return y<r.top+r.height/2});return i<0?c.length:i};
 let hd=null;
+// 눌러서 고르기
+let pickAt=null;const pick2=document.createElement('input');pick2.type='file';pick2.multiple=true;pick2.hidden=true;document.body.append(pick2);
+pick2.onchange=()=>{if(pick2.files.length&&P&&pickAt&&P.ep===pickAt[0]&&P.stage===pickAt[1])addFiles(pick2.files,pickAt[2]?secAt(pickAt[2]):dzAt())};
+const dzOn=(on,z)=>{V.classList.toggle('fdrag',on);V.querySelector('.dz')?.classList.toggle('on',on&&!!z)};
 V.addEventListener('pointerdown',e=>{const h=e.target.closest('.hdl');if(!h||e.button)return;e.preventDefault();hd={h,y:e.clientY,on:false,i:0,open:!!mn&&mn.el===h};h.setPointerCapture(e.pointerId)});
 V.addEventListener('pointermove',e=>{if(!hd)return;if(!hd.on&&Math.abs(e.clientY-hd.y)<5)return;if(!hd.on){hd.on=true;closeMenu();hd.h.closest('.bk').classList.add('mv')}
  if(e.clientY<60)scrollBy(0,-12);else if(e.clientY>innerHeight-60)scrollBy(0,12);hd.i=gap(e.clientY);mark(1,hd.i)});
@@ -767,9 +781,9 @@ const endMv=ok=>{if(!hd)return;const o=hd;hd=null;mark(null);o.h.closest('.bk')?
 V.addEventListener('pointerup',()=>endMv(true));V.addEventListener('pointercancel',()=>endMv(false));
 // 쓸 수 없는 화면에 놓으면 브라우저가 파일을 열어 버리지 않게 막기만 한다
 const hasF=e=>{if(tab!=='fb'||!me||![...e.dataTransfer.types].includes('Files'))return false;if(P)return true;e.preventDefault();e.dataTransfer.dropEffect='none';return false};
-document.addEventListener('dragover',e=>{if(!hasF(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';mark(1,gap(e.clientY))});
-document.addEventListener('dragleave',e=>{if(!e.relatedTarget&&P&&$('pg'))mark(null)});
-document.addEventListener('drop',e=>{if(!hasF(e))return;e.preventDefault();const i=gap(e.clientY);mark(null);addFiles(e.dataTransfer.files,i)});
+document.addEventListener('dragover',e=>{if(!hasF(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';const z=e.target.closest?.('.dz');dzOn(true,z);z?mark(null):mark(1,gap(e.clientY))});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget&&P&&$('pg')){mark(null);dzOn(false)}});
+document.addEventListener('drop',e=>{if(!hasF(e))return;e.preventDefault();const i=e.target.closest?.('.dz')?dzAt():gap(e.clientY);mark(null);dzOn(false);addFiles(e.dataTransfer.files,i)});
 
 // ───── 편집 가이드 ─────
 // 허용한 태그만 남긴다. 저장할 때, 받아올 때, 붙여넣을 때 모두 거친다

@@ -114,7 +114,16 @@ input[type=checkbox]{width:16px;height:16px;margin:4px 0 0;flex:none;accent-colo
 .cmt .btn{height:22px;padding:0 6px;font-size:12px;margin-left:auto;flex:none}.cmt .btn.pri{height:30px;padding:0 12px;font-size:13px}
 .cmi{flex:1;min-width:0;height:30px;font:400 14px/1 inherit;font-family:inherit;color:var(--ink);border:1px solid #37352f33;border-radius:6px;padding:0 10px;background:#fff}
 @media(max-width:900px){#pg .cmb{opacity:.7}.cmi{font-size:16px;height:36px}.cmt .btn.pri{height:36px}.cmb{height:28px;padding:0 6px}}
-#pend{min-height:45vh;cursor:text}
+/* 줄 아래: 체크리스트 만들기와 파일 놓는 자리 */
+.pbar{display:flex;gap:10px;align-items:stretch;margin:16px 0 0;max-width:1100px}.pbar .btn{display:inline-flex;align-items:center;gap:8px;height:auto;min-height:52px;padding:0 16px;flex:none}
+.pbar .btn svg,.dz svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.dz{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:10px 16px;font:inherit;font-size:14px;line-height:20px;color:var(--sub);background:var(--soft);border:1.5px dashed #37352f40;border-radius:8px;cursor:pointer}
+.dz b{font-weight:600;color:var(--ink)}.dz:hover{background:var(--off);border-color:#37352f73}
+.dz.top{width:100%;max-width:1100px;min-height:92px;margin:0 0 20px}
+.fdrag .dz{border-color:#2383e2;background:#2383e212}.fdrag .dz.on{border-style:solid;background:#2383e226;color:var(--ink)}.dz>*{pointer-events:none}
+.bk:not(.k-text) .ckb{display:none}
+@media(max-width:900px){.ckb{display:none}.pbar{flex-direction:column}.pbar .btn{justify-content:center}}
+#pend{min-height:35vh;cursor:text}
 .pop button.on{background:var(--off)}.pop button.bad{color:var(--red)}
 #lb{padding:0;background:none;width:auto;max-width:none;max-height:none;overflow:visible}#lb::backdrop{background:#000c}#lb img{display:block;max-width:94vw;max-height:88vh;border-radius:4px}#lb .btn{position:fixed;top:16px;right:16px}
 @media(max-width:900px){.hdl{position:static;order:9;opacity:.6;width:32px;height:30px;flex:none;margin-right:-6px}.bk{padding:4px 0}.tabs button{height:44px}.pills button{height:36px}.bk.pin{padding-left:6px}}
