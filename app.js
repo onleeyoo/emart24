@@ -724,7 +724,7 @@ const figOf=o=>`<figure data-f="${o.f}" data-n="${esc(o.n)}" data-s="${o.s}"></f
 const CLIP='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.25 1.75h-5v12.5h7.5v-10z"/><path d="M9.25 1.75v2.5h2.5"/></svg>';
 function decoFigs(){
  $('v-guide').querySelectorAll('figure[data-f]').forEach(x=>{const {f,n,s}=x.dataset,u=(GF[f]||{}).u||'',ed=!!x.closest('.ge'),pic=/\.(jpg|jpeg|png|webp|gif)$/.test(f);
-  const down=u?u+'&download='+encodeURIComponent(n):'';
+  const down=u.startsWith('http')?u+'&download='+encodeURIComponent(n):u;
   if(x.dataset.on){if(x.dataset.u!==u){x.dataset.u=u;x.querySelector('a').href=down;const i=x.querySelector('img');if(i)i.src=u}return}
   x.dataset.on=1;x.dataset.u=u;x.className=pic?'gfg pic':'gfg';if(ed){x.contentEditable='false';x.draggable=true}
   x.innerHTML=(pic?`<button type="button" class="zm" data-gz aria-label="${esc(n)} 크게 보기"><img src="${esc(u)}" alt="${esc(n)}" loading="lazy" draggable="false"></button>`:'')
@@ -767,7 +767,8 @@ function addGFiles(files,at){
  ph.forEach(x=>b?b.insertBefore(x,c):sec?sec.append(x):$('v-guide').append(x));
  upN++;gQ=gQ.then(async()=>{const done=[];
   for(const [i,f] of fs.entries()){const set=t=>ph[i].textContent=`${f.name} ${t}`;
-   try{set('0%');const j=await call('file_add',{name:f.name,size:f.size});await putFile(j.url,f,p=>set(p+'%'));GF[j.path]={u:j.view||URL.createObjectURL(f),at:Date.now()};
+   try{set('0%');const j=await call('file_add',{name:f.name,size:f.size});await putFile(j.url,f,p=>set(p+'%'));GF[j.path]={u:URL.createObjectURL(f),at:0};// 저장하면 서버가 준 주소로 바뀐다
+   
     const o={f:j.path,n:f.name.normalize('NFC'),s:f.size};
     // 고치는 화면에서 넣은 것은 그 자리에 바로 바꿔 넣는다. 취소했으면 버린다
     if(ed){if(gEd===ed&&ph[i].isConnected){ph[i].insertAdjacentHTML('beforebegin',figOf(o));ph[i].remove();ed.dirty=true;decoFigs()}}else{done.push(o);set('100%')}}
