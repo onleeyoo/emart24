@@ -460,17 +460,17 @@ if($('qk')){
 
 // ───── 왼쪽 아래 페이지 수정 요청 (대시보드) ─────
 // 요청은 emart24-req 함수가 emart24_requests에 쌓고, Claude가 읽어서 고친 뒤 상태와 답을 적는다
-const RQS={new:'접수',doing:'고치는 중',ask:'확인 필요',done:'완료'};
+const RQS={new:'반영 검토 중',doing:'반영 중',ask:'확인 필요',done:'반영 완료'};
 let rq=null;
 function drawRq(){const b=$('rqb');if(!b)return;b.hidden=!mgr();if(b.hidden&&rq){rq.close();rq.f.reset();rq.l.innerHTML=''}}
 if($('rqb')){
  const b=$('rqb'),d=document.createElement('div');d.className='rq';d.hidden=true;d.setAttribute('role','dialog');d.setAttribute('aria-label','페이지 수정 요청');
  b.innerHTML=ico('edit')+'페이지 수정 요청';
- d.innerHTML='<form><textarea name="body" required maxlength="2000" rows="4" aria-label="수정할 내용" placeholder="고칠 내용"></textarea><button class="btn pri">보내기</button></form><div class="rql"></div>';
+ d.innerHTML='<form><textarea name="body" required maxlength="2000" rows="4" aria-label="수정할 내용" placeholder="이 페이지, 이렇게 바꾸면 좋겠다 하는 걸 적어주세요"></textarea><button class="btn pri">보내기</button></form><div class="rql"></div>';
  document.body.append(d);
  const f=d.querySelector('form'),l=d.querySelector('.rql'),ta=f.elements.body,go=f.querySelector('button');
  const req=(a,x)=>call(a,x,false,'emart24-req');
- const paint=j=>{if(!mgr())return;l.innerHTML=j.requests.map(x=>`<div class="rqi"><div class="rqh"><span class="rqs ${x.status}">${RQS[x.status]||''}</span><em>${esc(x.author)} ${kst(x.created_at)}</em>${x.status==='new'?`<button type="button" class="btn sm txt" data-rqdel="${x.id}">지우기</button>`:''}</div><p>${esc(x.body)}</p>${x.reply?`<p class="rqa">${esc(x.reply)}</p>`:''}</div>`).join('')};
+ const paint=j=>{if(!mgr())return;l.innerHTML=j.requests.map(x=>`<div class="rqi"><div class="rqh"><b>${esc(x.author)}</b><em>${kst(x.created_at)}</em>${x.status==='new'?`<button type="button" class="btn sm txt" data-rqdel="${x.id}">지우기</button>`:''}<span class="rqs ${x.status}">${RQS[x.status]||''}</span></div><p>${esc(x.body)}</p>${x.reply?`<p class="rqa">${esc(x.reply)}</p>`:''}</div>`).join('')};
  const close=back=>{if(d.hidden)return;d.hidden=true;b.setAttribute('aria-expanded','false');if(back)b.focus()};
  rq={close,f,l};
  b.onclick=()=>{if(!d.hidden)return close();d.style.bottom=innerHeight-b.getBoundingClientRect().top+6+'px';d.hidden=false;b.setAttribute('aria-expanded','true');ta.focus();req('list').then(paint).catch(fail)};
