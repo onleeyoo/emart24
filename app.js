@@ -51,6 +51,9 @@ function applyDates(){EP.forEach((e,i)=>{const b=BASE[i],x=X[e.n]||{},g=k=>b[k]&
  e.from={};BARS.forEach(k=>{if(!b[k])return;const v=(x[k]&&x[k].s)||b.from[k];e.from[k]=v>e[k]?e[k]:v})})}
 applyDates();
 
+// 숏폼 구간제안과 썸네일은 대시보드에서만 보인다
+const DASHONLY=PAGE==='dash'?['clip','thumb']:[];
+
 // ───── 화면 틀 ─────
 // 표 머리글과 왼쪽 메뉴 아이콘
 const IC={dir:'<path d="M1.75 12.25v-8.5a1 1 0 0 1 1-1h3.5l1.5 1.75h5.5a1 1 0 0 1 1 1v6.75a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/>',st:'<circle cx="8" cy="8" r="5.75"/><path d="M5.5 8.25l1.75 1.75 3.25-3.5"/>',who:'<circle cx="8" cy="5" r="2.75"/><path d="M2.75 13.5c.5-2.75 2.5-4.25 5.25-4.25s4.75 1.5 5.25 4.25"/>',date:'<rect x="2.25" y="3.25" width="11.5" height="10.5" rx="1.5"/><path d="M2.25 6.75h11.5M5.25 1.75v3M10.75 1.75v3"/>',fb:'<path d="M2.25 3.25h11.5v8H7.5l-3 2.5v-2.5H2.25z"/>',
@@ -72,9 +75,9 @@ ${NAV.map(([k])=>`<section id="v-${k}" class="view${k==='plan'?' wide':''}" hidd
 $('v-plan').innerHTML=`<h1>${PLAN}</h1>
 <p class="empty" id="pnone" hidden>아직 맡은 회차가 없어요.</p>
 <div class="bartop"><span class="vw" id="vw" role="group" aria-label="보기 방식"><button type="button" data-v="table">표로 보기</button><button type="button" data-v="cal">달력으로 보기</button></span><span id="jump"></span></div>
-<div class="box" id="tbox" hidden tabindex="0" aria-label="전체 일정표"><table><thead><tr><th>회차</th>${th('st','상태')}${['컷','후반','PM'].map(t=>th('who',t)).join('')}${th('fb','피드백')}${['촬영','촬영본 전달','컷편 1차','컷편 2차','후반 1차','후반 2차','후반 3차','숏폼 구간제안','썸네일','숏폼 1차','롱폼 발행','숏폼 발행 1','숏폼 발행 2'].map(t=>th('date',t)).join('')}</tr></thead><tbody id="tb"></tbody></table></div>
+<div class="box" id="tbox" hidden tabindex="0" aria-label="전체 일정표"><table><thead><tr><th>회차</th>${th('st','상태')}${['컷','후반','PM'].map(t=>th('who',t)).join('')}${th('fb','피드백')}${['촬영','촬영본 전달','컷편 1차','컷편 2차','후반 1차','후반 2차','후반 3차',...DASHONLY.map(k=>STAGE[k]),'숏폼 1차','롱폼 발행','숏폼 발행 1','숏폼 발행 2'].map(t=>th('date',t)).join('')}</tr></thead><tbody id="tb"></tbody></table></div>
 <div class="box gantt" tabindex="0" aria-label="제작 타임라인"><div class="g" id="g"></div></div>
-<div class="legend" id="lg"><span><i style="background:#a3d6d6"></i>1차까지</span><span><i style="background:#dff1f1"></i>2·3차까지</span><span><i style="background:#37352f"></i>촬영·발행</span><span><i style="box-shadow:inset 0 0 0 1.5px #37352f"></i>숏폼 발행</span><span><i style="background:#fdebec"></i>공휴일</span><span><i style="border:1.5px dashed #37352f"></i>예상 촬영일</span><span><i style="border-radius:50%;background:#37352f"></i>숏폼 구간제안</span><span><i style="box-shadow:inset 0 0 0 1.5px #37352f"></i>썸네일</span></div>
+<div class="legend" id="lg"><span><i style="background:#a3d6d6"></i>1차까지</span><span><i style="background:#dff1f1"></i>2·3차까지</span><span><i style="background:#37352f"></i>촬영·발행</span><span><i style="box-shadow:inset 0 0 0 1.5px #37352f"></i>숏폼 발행</span><span><i style="background:#fdebec"></i>공휴일</span><span><i style="border:1.5px dashed #37352f"></i>예상 촬영일</span>${DASHONLY.length?'<span><i style="border-radius:50%;background:#37352f"></i>숏폼 구간제안</span><span><i style="box-shadow:inset 0 0 0 1.5px #37352f"></i>썸네일</span>':''}</div>
 <div class="legend"><span>시사: 1차 내부시사, 2차 대행사, 3차 클라이언트</span></div>`;
 
 // ───── 상태 ─────
@@ -132,7 +135,7 @@ const stTag=(e,k)=>`<span class="stt ${k==='pre'||k==='pub'?'t0':k==='shot'||k==
 const canDv=(e,k)=>mgr()||!!me&&(A[e.n]||{})[roleOf(k)]===me.name;
 const stBtn=(e,cls)=>PAGE==='editor'&&stagesOf(e).some(k=>canDv(e,k))?`<button type="button" class="${cls}" data-ed="dv" data-ep="${e.n}" aria-haspopup="dialog" aria-expanded="false" aria-label="${e.n} 전달 표시: ${stName(e,stOf(e))}">${stTag(e,stOf(e))}</button>`:PAGE==='dash'?`<button type="button" class="${cls}" data-ed="st" data-ep="${e.n}" aria-haspopup="dialog" aria-expanded="false" aria-label="${e.n} 상태 바꾸기: ${stName(e,stOf(e))}">${stTag(e,stOf(e))}</button>`:`<span class="${cls} off">${stTag(e,stOf(e))}</span>`;
 
-// 일정에 보일 회차. 편집자 페이지에서는 로그인한 사람이 컷이나 후반을 맡은 회차만
+// 화면에 보일 회차. 편집자 페이지에서는 일정, 피드백, 회차 페이지 모두 로그인한 사람이 컷이나 후반을 맡은 회차만
 const planEps=()=>PAGE==='dash'?EP:EP.filter(e=>me&&['cut','post'].some(k=>(A[e.n]||{})[k]===me.name));
 
 // ───── 타임라인 ─────
@@ -168,10 +171,10 @@ L.forEach((e,row)=>{const i=EP.indexOf(e),r=4+row,c=' c'+i%3;
  items.forEach(o=>h+=`<div class="${o.cls}${dr&&dr.k===o.k&&dr.eps.includes(e.n)?' on':''}" data-mv="${o.k}" data-ep="${e.n}" style="grid-row:${r};grid-column:${col(o.a)}/${col(o.b)+1};margin-top:${8+o.l*36}px">${o.t}</div>`);
  const sub=(k,cls,t)=>put('sub1'+cls+(dr&&dr.k===k&&dr.eps.includes(e.n)?' on':''),r,D(e[k]),D(e[k])+3,`<b>${t}</b>`,`data-mv="${k}" data-ep="${e.n}"`);
  // 두 표시가 가까우면 구간제안을 한 줄 위로 올린다
- const near=e.clip&&Math.abs(D(e.clip)-D(e.thumb))<3;
- if(e.clip)sub('clip',near?' up':'','숏폼 구간제안');
- sub('thumb',' t','썸네일');
- rows.push(lanes.length*36+(near?56:36));
+ const extra=DASHONLY.length,near=extra&&e.clip&&Math.abs(D(e.clip)-D(e.thumb))<3;
+ if(extra&&e.clip)sub('clip',near?' up':'','숏폼 구간제안');
+ if(extra)sub('thumb',' t','썸네일');
+ rows.push(lanes.length*36+(near?56:extra?36:28));
 });
 SH.forEach(o=>put('shoot'+(o.est?' est':'')+(dr&&dr.k==='shoot'&&dr.eps.includes(o.n[0])?' on':''),`${4+o.a}/${5+o.b}`,D(o.d),D(o.d),'촬영',`data-mv="shoot" data-ep="${o.n[0]}"`));
 if(today>=S&&today<S+DAYS)put('now',`4/${last+1}`,today,today);
@@ -186,7 +189,7 @@ const td=(e,k,n='없음')=>{const s=dateOf(e,k);return s?`<td class="${canEdit?'
 function fbCell(e){const fb=todos().filter(x=>x.ep===e.n),op=fb.filter(x=>!x.done_at).length;
  return `<button type="button" class="cel go" data-open="${e.n}" data-fb>${fb.length?(op?`<b>${op}</b>건 남음 <span class="dim">/ ${fb.length}</span>`:`<span class="ok">${fb.length}건 모두 반영</span>`):Object.keys(FSTAGE).some(k=>wrote(e.n,k))?'있음':'<span class="dim">없음</span>'}</button>`}
 function drawLists(){
- $('tb').innerHTML=planEps().map(e=>[e,EP.indexOf(e)]).map(([e,i])=>`<tr class="${doing(e)?'doing':''}"><th><button type="button" class="epl" data-open="${e.n}"><i class="tag c${i%3}"></i>${e.n}</button></th><td class="ec">${stBtn(e,'cel')}</td>${ROLES.map(x=>`<td class="pc">${pick(e,x[0])}</td>`).join('')}<td class="ec">${fbCell(e)}</td>${td(e,'shoot')}${['give','cut1','cut2','post1','post2','post3','clip','thumb','sdraft','pub'].map(k=>td(e,k,['give','post3','clip','sdraft'].includes(k)?'-':'없음')).join('')}${td(e,'s0')}${td(e,'s1')}</tr>`).join('');
+ $('tb').innerHTML=planEps().map(e=>[e,EP.indexOf(e)]).map(([e,i])=>`<tr class="${doing(e)?'doing':''}"><th><button type="button" class="epl" data-open="${e.n}"><i class="tag c${i%3}"></i>${e.n}</button></th><td class="ec">${stBtn(e,'cel')}</td>${ROLES.map(x=>`<td class="pc">${pick(e,x[0])}</td>`).join('')}<td class="ec">${fbCell(e)}</td>${td(e,'shoot')}${['give','cut1','cut2','post1','post2','post3',...DASHONLY,'sdraft','pub'].map(k=>td(e,k,['give','post3','clip','sdraft'].includes(k)?'-':'없음')).join('')}${td(e,'s0')}${td(e,'s1')}</tr>`).join('');
 }
 drawLists();
 
@@ -397,6 +400,8 @@ function gate(){
  return null;
 }
 function draw(){
+ // 맡지 않은 회차의 주소로 들어오면 일정으로 보낸다
+ if(me&&epv&&gate()===null&&!planEps().some(e=>e.n===epv)){epv=null;tab='plan';try{history.replaceState(null,'','#plan')}catch(e){}}
  closePop();closeEd();drawQk();
  const g=gate();
  document.querySelectorAll('#nav button').forEach(b=>{b.setAttribute('aria-current',b.dataset.v===(epv?'plan':tab)?'page':'false');
@@ -443,7 +448,6 @@ if($('qk')){
 }
 
 // ───── 공통 계산 ─────
-const mineEps=()=>me?EP.filter(e=>ROLES.some(([k])=>(A[e.n]||{})[k]===me.name)).map(e=>e.n):[];
 
 // ───── 피드백: 회차·차수마다 한 페이지, 한 줄이 한 블록 ─────
 // 새 줄은 글이고 필요할 때만 체크리스트로 바꾼다. 기획안과 소스도 같은 방식이다
@@ -491,11 +495,13 @@ function epHead(e){const row=(k,t,v)=>`<div><dt>${ico(k)}${t}</dt><dd>${v}</dd><
  return `${epv?`<a class="back" href="#plan" data-back>‹ ${PLAN}</a>`:''}<h1>${e.n}</h1><dl class="prop">${row('st','상태',stBtn(e,'gst'))}${ROLES.map(([k,t])=>row('who',t,pick(e,k))).join('')}${row('date','촬영',d('shoot'))}${row('date','발행',d('pub'))}${FD[e.n]?row('dir','드라이브',fdLink(e.n,'폴더 열기')):''}</dl>`}
 const epLinks=e=>LK.filter(x=>x.ep===e.n).map(x=>`<div class="lk"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a></div>`).join('');
 function drawFb(){
- const m=mineEps(),hasMine=!mgr()&&m.length;
+ const L=planEps(),hasMine=PAGE==='editor'&&L.length;
  // 글을 쓰는 중에는 다시 그리지 않는다
  if(P&&$('pg')&&$('pg').contains(document.activeElement)&&document.activeElement.isContentEditable)return;
  closeMenu();if(epv)fbEp=epv;
- if(fbEp===null&&mgr()&&fbLast&&EP.some(e=>e.n===fbLast[0])){fbEp=fbLast[0];fbSt[fbEp]=fbLast[1]}
+ if(PAGE==='editor'&&!L.length){$('v-fb').innerHTML='<p class="empty">아직 맡은 회차가 없어요.</p>';P=null;return}
+ if(fbEp!==null&&fbEp!=='mine'&&!L.some(e=>e.n===fbEp))fbEp=null;
+ if(fbEp===null&&mgr()&&fbLast&&L.some(e=>e.n===fbLast[0])){fbEp=fbLast[0];fbSt[fbEp]=fbLast[1]}
  if(fbEp===null)fbEp=hasMine?'mine':(EP.find(e=>D(e.pub)>=today)||EP[0]).n;
  const e=isEp(),st=e&&stageOf(e),w=!!e&&mgr();
  P=w?{ep:e.n,stage:st}:null;if(P&&!epv)try{localStorage.setItem('em24_fb',JSON.stringify(fbLast=[e.n,st]))}catch(x){}
@@ -504,9 +510,9 @@ function drawFb(){
  if(e)body=`<div class="tabs" role="group" aria-label="차수 고르기">${epTabs(e).map((k,i)=>`${i===2?'<span>피드백</span>':''}<button type="button" data-s="${k}" aria-pressed="${k===st}" class="${wrote(e.n,k)?'has':''}">${fname(e,k)}</button>`).join('')}</div>
   ${st==='src'?epLinks(e):''}
   ${w?`<div id="pg"></div><div id="pend"></div>`:view1(blocks(e.n,st))||(st==='src'&&LK.some(x=>x.ep===e.n)?'':`<p class="empty">아직 올라온 ${DOCS[st]||'피드백'}${st==='src'?'가':'이'} 없어요.</p>`)}`;
- else{const gs=[];EP.forEach(g=>{if(!m.includes(g.n))return;fstages(g).forEach(k=>{const h=view1(blocks(g.n,k));if(h)gs.push(`<section class="fbg"><h2><button type="button" data-f="${g.n}" data-s="${k}">${g.n} ${fname(g,k)}</button>${head(g,k)}${fdLink(g.n)}</h2>${h}</section>`)})});
+ else{const gs=[];L.forEach(g=>{fstages(g).forEach(k=>{const h=view1(blocks(g.n,k));if(h)gs.push(`<section class="fbg"><h2><button type="button" data-f="${g.n}" data-s="${k}">${g.n} ${fname(g,k)}</button>${head(g,k)}${fdLink(g.n)}</h2>${h}</section>`)})});
   body=gs.join('')||`<p class="empty">맡은 회차에 올라온 피드백이 아직 없어요.</p>`}
- $('v-fb').innerHTML=(epv?'':`<div class="pills" role="group" aria-label="회차 고르기">${hasMine?`<button type="button" data-f="mine" aria-pressed="${fbEp==='mine'}">내 회차</button>`:''}${EP.map(g=>`<button type="button" data-f="${g.n}" aria-pressed="${fbEp===g.n}">${g.n}</button>`).join('')}</div>`)+(e?epHead(e):'')+body;
+ $('v-fb').innerHTML=(epv?'':`<div class="pills" role="group" aria-label="회차 고르기">${hasMine?`<button type="button" data-f="mine" aria-pressed="${fbEp==='mine'}">내 회차</button>`:''}${L.map(g=>`<button type="button" data-f="${g.n}" aria-pressed="${fbEp===g.n}">${g.n}</button>`).join('')}</div>`)+(e?epHead(e):'')+body;
  if(P)paint();
 }
 // 쓰는 동안 내용이 있는 차수 표시만 고친다
