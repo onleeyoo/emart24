@@ -10,11 +10,12 @@ const SHOOT='2027-01-21', START='2027-01-21', DAYS=100;
 const HOLS=[{n:'설 연휴',d:['2027-02-06','2027-02-07','2027-02-08','2027-02-09']},{n:'삼일절',d:['2027-03-01']}], HOL=HOLS.flatMap(h=>h.d);
 // 페이지에서 끌어서 바꾼 날짜(DB emart24_dates)가 있으면 아래 날짜보다 그쪽이 우선입니다
 // est:1 은 예상 촬영일 표시. 확정되면 shoot 날짜를 고치고 est:1 을 지우세요
-// 선택 항목: give 촬영본 전달, post3 후반 3차, sdraft 숏폼 1차, clip 숏폼 구간제안, thumb 썸네일
+// 촬영본 전달(give)은 적지 않으면 촬영 다음날이고, 촬영일을 옮기면 따라간다
+// 선택 항목: give, post3 후반 3차, sdraft 숏폼 1차, clip 숏폼 구간제안, thumb 썸네일
 const EP=[
  {n:'티징',shoot:SHOOT,cut1:'2027-01-25',cut2:'2027-01-27',post1:null,post2:'2027-01-29',pub:'2027-02-05',s:[]},
  {n:'1화',shoot:SHOOT,cut1:'2027-01-26',cut2:'2027-01-28',post1:'2027-02-01',post2:'2027-02-03',post3:'2027-02-05',sdraft:'2027-02-09',pub:'2027-02-10',s:['2027-02-11','2027-02-12']},
- {n:'2화',shoot:SHOOT,give:'2027-01-22',cut1:'2027-01-29',cut2:'2027-02-01',post1:'2027-02-06',post2:'2027-02-10',post3:'2027-02-15',sdraft:'2027-02-16',pub:'2027-02-17',s:['2027-02-18','2027-02-19']},
+ {n:'2화',shoot:SHOOT,cut1:'2027-01-29',cut2:'2027-02-01',post1:'2027-02-06',post2:'2027-02-10',post3:'2027-02-15',sdraft:'2027-02-16',pub:'2027-02-17',s:['2027-02-18','2027-02-19']},
  {n:'3화',shoot:'2027-02-01',est:1,cut1:'2027-02-05',cut2:'2027-02-11',post1:'2027-02-15',post2:'2027-02-17',post3:'2027-02-22',sdraft:'2027-02-23',pub:'2027-02-24',s:['2027-02-25','2027-02-26']},
  {n:'4화',shoot:'2027-02-01',est:1,cut1:'2027-02-16',cut2:'2027-02-18',post1:'2027-02-22',post2:'2027-02-24',post3:'2027-02-26',sdraft:'2027-03-02',pub:'2027-03-03',s:['2027-03-04','2027-03-05']},
  {n:'5화',shoot:'2027-02-18',est:1,cut1:'2027-02-23',cut2:'2027-02-25',post1:'2027-03-02',post2:'2027-03-03',post3:'2027-03-08',sdraft:'2027-03-09',pub:'2027-03-10',s:['2027-03-11','2027-03-12']},
@@ -41,12 +42,12 @@ const SRC={'내부':'s-in','대행사':'s-ag','광고주':'s-cl'};
 const roleOf=k=>k.startsWith('cut')?'cut':'post';
 const LABEL=(e,k)=>k==='post2'&&!e.post1?'후반':({shoot:'촬영',pub:'발행',s0:'숏폼 발행 1',s1:'숏폼 발행 2'})[k]||STAGE[k];
 // 기본 날짜. 막대마다 시작(from)과 끝을 따로 가지므로 하나를 바꿔도 옆 막대는 그대로다
-const BASE=EP.map(e=>{const b={...e,s0:e.s[0],s1:e.s[1],from:{}};let p=e.give||e.shoot;BARS.forEach(k=>{if(e[k]){b.from[k]=iso(D(p)+1);p=e[k]}});
+const BASE=EP.map(e=>{const b={...e,give:e.give||iso(D(e.shoot)+1),s0:e.s[0],s1:e.s[1],from:{}};let p=b.give;BARS.forEach(k=>{if(e[k]){b.from[k]=iso(D(p)+1);p=e[k]}});
  if(!b.clip&&e.post1&&e.s.length){let n=D(e.post1)-2;while('토일'.includes(f(n).w)||HOL.includes(iso(n)))n--;b.clip=iso(n)}b.thumb=b.thumb||e.post3||e.post2;return b});
 // 저장된 날짜를 기본 날짜 위에 덮어쓴다. X={회차:{단계:{s:시작,d:끝}}}, 막대가 아니면 s는 없다
 let X={};
 function applyDates(){EP.forEach((e,i)=>{const b=BASE[i],x=X[e.n]||{},g=k=>b[k]&&x[k]?x[k].d:b[k];
- ['shoot','pub',...Object.keys(STAGE)].forEach(k=>e[k]=g(k));e.s=[g('s0'),g('s1')].filter(Boolean);
+ ['shoot','pub',...Object.keys(STAGE)].forEach(k=>e[k]=g(k));if(!x.give&&e.shoot!==b.shoot)e.give=iso(D(e.shoot)+1);e.s=[g('s0'),g('s1')].filter(Boolean);
  e.from={};BARS.forEach(k=>{if(!b[k])return;const v=(x[k]&&x[k].s)||b.from[k];e.from[k]=v>e[k]?e[k]:v})})}
 applyDates();
 
