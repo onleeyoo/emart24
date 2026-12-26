@@ -52,14 +52,18 @@ function applyDates(){EP.forEach((e,i)=>{const b=BASE[i],x=X[e.n]||{},g=k=>b[k]&
 applyDates();
 
 // ───── 화면 틀 ─────
-// 표 머리글 아이콘
-const IC={dir:'<path d="M1.75 12.25v-8.5a1 1 0 0 1 1-1h3.5l1.5 1.75h5.5a1 1 0 0 1 1 1v6.75a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/>',st:'<circle cx="8" cy="8" r="5.75"/><path d="M5.5 8.25l1.75 1.75 3.25-3.5"/>',who:'<circle cx="8" cy="5" r="2.75"/><path d="M2.75 13.5c.5-2.75 2.5-4.25 5.25-4.25s4.75 1.5 5.25 4.25"/>',date:'<rect x="2.25" y="3.25" width="11.5" height="10.5" rx="1.5"/><path d="M2.25 6.75h11.5M5.25 1.75v3M10.75 1.75v3"/>',fb:'<path d="M2.25 3.25h11.5v8H7.5l-3 2.5v-2.5H2.25z"/>'};
-const th=(k,t)=>`<th><span class="hd"><svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>${t}</span></th>`;
+// 표 머리글과 왼쪽 메뉴 아이콘
+const IC={dir:'<path d="M1.75 12.25v-8.5a1 1 0 0 1 1-1h3.5l1.5 1.75h5.5a1 1 0 0 1 1 1v6.75a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/>',st:'<circle cx="8" cy="8" r="5.75"/><path d="M5.5 8.25l1.75 1.75 3.25-3.5"/>',who:'<circle cx="8" cy="5" r="2.75"/><path d="M2.75 13.5c.5-2.75 2.5-4.25 5.25-4.25s4.75 1.5 5.25 4.25"/>',date:'<rect x="2.25" y="3.25" width="11.5" height="10.5" rx="1.5"/><path d="M2.25 6.75h11.5M5.25 1.75v3M10.75 1.75v3"/>',fb:'<path d="M2.25 3.25h11.5v8H7.5l-3 2.5v-2.5H2.25z"/>',
+ guide:'<path d="M8 4c-1.5-1-3.5-1.25-6-1.25v9.5c2.5 0 4.5.25 6 1.25 1.5-1 3.5-1.25 6-1.25v-9.5C11.5 2.75 9.5 3 8 4zM8 4v9.5"/>',files:'<path d="M2.75 6v6.25a1 1 0 0 0 1 1h8.5a1 1 0 0 0 1-1V6M1.75 2.75h12.5V6H1.75zM6.25 8.75h3.5"/>',
+ sheet:'<rect x="2.25" y="2.25" width="11.5" height="11.5" rx="1.5"/><path d="M2.25 6.25h11.5M2.25 10h11.5M6.5 6.25v7.5"/>',edit:'<path d="M10.75 2.75l2.5 2.5-7.75 7.75-3.25.75.75-3.25zM9 4.5L11.5 7"/>',dash:'<path d="M2.25 2.25h4.5v4.5h-4.5zM9.25 2.25h4.5v4.5h-4.5zM2.25 9.25h4.5v4.5h-4.5zM9.25 9.25h4.5v4.5h-4.5z"/>',
+ out:'<path d="M6.25 13.75h-3a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1h3M10.5 11.25L13.75 8 10.5 4.75M13.5 8H6.25"/>',in:'<path d="M9.75 2.25h3a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-3M6.5 11.25L9.75 8 6.5 4.75M9.5 8H2.25"/>'};
+const ico=k=>`<svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>`;
+const th=(k,t)=>`<th><span class="hd">${ico(k)}${t}</span></th>`;
 const NAV=PAGE==='dash'?[['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료'],['acct','계정']]
  :[['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료']];
 const PLAN=PAGE==='dash'?'제작 일정':'내 일정';
 // 계정 화면은 메뉴에 없고 /dashboard/#acct 주소로만 연다
-$('nav').innerHTML=NAV.filter(([k])=>k!=='acct').map(([k,t])=>`<button type="button" data-v="${k}">${t}</button>`).join('');
+$('nav').innerHTML=NAV.filter(([k])=>k!=='acct').map(([k,t])=>`<button type="button" data-v="${k}">${ico(k==='plan'?'date':k)}${t}</button>`).join('');
 $('main').innerHTML=`<section id="gate" class="gate" hidden></section>
 ${NAV.map(([k])=>`<section id="v-${k}" class="view${k==='plan'?' wide':''}" hidden></section>`).join('')}
 <p class="msg" id="msg" role="status"></p>
@@ -401,8 +405,8 @@ function draw(){
  $('gate').hidden=!g||checking;
  if(g)$('gate').innerHTML=`<h1>${g[0]}</h1>${g[1]?`<p>${g[1]}</p>`:''}<div class="row">${g[2]?'<button type="button" class="btn pri" data-login>로그인</button>':'<button type="button" class="btn" data-logout>다른 계정으로 로그인</button>'}${PAGE==='dash'?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="../editors/">편집자 페이지로</a>`:''}</div>`;
  $('who').innerHTML=checking?'':(me?`<div class="me"><b>${esc(me.name)}</b> ${mgr()?'PD·PM':'편집자'}</div>`:'')
-  +(PAGE==='editor'?(mgr()?`<a href="../dashboard/">대시보드</a>`:''):`<a href="../editors/">편집자 페이지</a>`)
-  +(me?'<button type="button" data-logout>로그아웃</button>':'<button type="button" data-login>로그인</button>');
+  +(PAGE==='editor'?(mgr()?`<a href="../dashboard/">${ico('dash')}대시보드</a>`:''):`<a href="../editors/">${ico('edit')}편집자 페이지</a>`)
+  +(me?`<button type="button" data-logout>${ico('out')}로그아웃</button>`:`<button type="button" data-login>${ico('in')}로그인</button>`);
  if(g)return;
  ({fb:drawFb,guide:drawGuide,files:drawFiles,acct:drawAcct,plan:()=>{if(!dr)paintPlan();showView();toNow()}})[tab]();
 }
@@ -421,19 +425,19 @@ document.addEventListener('click',e=>{
 
 // ───── 왼쪽 메뉴의 바로가기 (대시보드) ─────
 // 주소는 저장소가 공개라 코드에 두지 않고 emart24_links의 '공통' 줄에서 이름으로 찾는다. 주소가 없는 칸을 누르면 넣는다
-const QK=['편집자 공유용 드라이브','클라이언트 공유용 드라이브','클라이언트 일정 확인 시트'];
+const QK=[['편집자 공유용 드라이브','dir'],['클라이언트 공유용 드라이브','dir'],['클라이언트 일정 확인 시트','sheet']];
 function drawQk(){
  const q=$('qk');if(!q)return;
  q.hidden=!mgr()||!loaded;
- q.innerHTML=q.hidden?'':'<div class="qkt" id="qkt">바로가기</div>'+QK.map((n,i)=>{const l=LK.findLast(x=>x.ep==='공통'&&x.label===n);
-  return l?`<a href="${esc(l.url)}" target="_blank" rel="noopener">${n}</a>`:`<button type="button" data-qk="${i}" aria-haspopup="dialog" aria-label="${n} 링크 넣기">${n}<span aria-hidden="true">+</span></button>`}).join('');
+ q.innerHTML=q.hidden?'':'<div class="qkt" id="qkt">바로가기</div>'+QK.map(([n,k],i)=>{const l=LK.findLast(x=>x.ep==='공통'&&x.label===n);
+  return l?`<a href="${esc(l.url)}" target="_blank" rel="noopener">${ico(k)}${n}</a>`:`<button type="button" data-qk="${i}" aria-haspopup="dialog" aria-label="${n} 링크 넣기">${ico(k)}${n}<span aria-hidden="true">+</span></button>`}).join('');
 }
 if($('qk')){
  const d=document.createElement('dialog');d.setAttribute('aria-labelledby','qdt');
  d.innerHTML='<form><h2 id="qdt"></h2><label>링크<input name="url" type="url" required maxlength="500" pattern="https?://.+" placeholder="https://"></label><div class="row"><button type="button" class="btn">취소</button><button class="btn pri">넣기</button></div></form>';
  document.body.append(d);
  const f=d.querySelector('form');let n='';
- $('qk').onclick=e=>{const b=e.target.closest('[data-qk]');if(!b)return;if(n!==QK[b.dataset.qk])f.reset();n=QK[b.dataset.qk];$('qdt').textContent=n;d.showModal();f.elements.url.focus()};
+ $('qk').onclick=e=>{const b=e.target.closest('[data-qk]');if(!b)return;const t=QK[b.dataset.qk][0];if(n!==t)f.reset();n=t;$('qdt').textContent=n;d.showModal();f.elements.url.focus()};
  f.querySelector('[type=button]').onclick=()=>d.close();
  f.onsubmit=async e=>{e.preventDefault();d.close();if(await act('link_add',{ep:'공통',label:n,url:f.elements.url.value.trim()},'링크를 넣었어요'))f.reset()};
 }
@@ -483,7 +487,7 @@ async function sendCm(){if(!cm||cm.busy)return;const o=cm,t=o.t.trim();if(!t){cm
  if(tab==='fb'&&me)drawFb()}
 const fdLink=(ep,t='드라이브 폴더 열기')=>FD[ep]?`<a href="${esc(FD[ep])}" target="_blank" rel="noopener">${t}</a>`:'';
 // 회차 페이지와 피드백 화면 위쪽: 일정표와 같은 칸을 그대로 쓴다
-function epHead(e){const row=(k,t,v)=>`<div><dt><svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>${t}</dt><dd>${v}</dd></div>`,d=k=>dcell(e,k,full(dateOf(e,k))+(k==='shoot'&&e.est?' 예상':''));
+function epHead(e){const row=(k,t,v)=>`<div><dt>${ico(k)}${t}</dt><dd>${v}</dd></div>`,d=k=>dcell(e,k,full(dateOf(e,k))+(k==='shoot'&&e.est?' 예상':''));
  return `${epv?`<a class="back" href="#plan" data-back>‹ ${PLAN}</a>`:''}<h1>${e.n}</h1><dl class="prop">${row('st','상태',stBtn(e,'gst'))}${ROLES.map(([k,t])=>row('who',t,pick(e,k))).join('')}${row('date','촬영',d('shoot'))}${row('date','발행',d('pub'))}${FD[e.n]?row('dir','드라이브',fdLink(e.n,'폴더 열기')):''}</dl>`}
 const epLinks=e=>LK.filter(x=>x.ep===e.n).map(x=>`<div class="lk"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a></div>`).join('');
 function drawFb(){
