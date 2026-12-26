@@ -906,14 +906,38 @@ addEventListener('beforeunload',e=>{if(gEd&&gEd.dirty)e.preventDefault()});
 // 모든 회차가 같이 쓰는 OAP·자막 파일. 회차마다 다른 자료는 회차 페이지에 넣는다
 const CATS=['OAP','자막','기타'];
 let aUp=[],aQ=Promise.resolve(),aLink='',aArm=0; // aUp: 올라가는 중인 파일, aLink: 링크 입력 칸이 열린 묶음
+let TH={}; // 미리보기 주소. 서명 주소가 바뀔 때마다 그림을 다시 받지 않게 6시간은 그대로 쓴다
+const thOf=x=>{if(!x.thumb||!x.turl)return '';const o=TH[x.thumb];return (o&&Date.now()-o.at<216e5?o:TH[x.thumb]={u:x.turl,at:Date.now()}).u};
+const extOf=n=>(/\.([a-z0-9]{1,6})$/i.exec(n)||[,'파일'])[1].toUpperCase();
+const extC=e=>/^(MOGRT|PRPROJ|AEP|PRFPSET|SRT)$/.test(e)?'x1':/^(PNG|JPE?G|GIF|WEBP|SVG|PSD|AI|EPS|TIFF?)$/.test(e)?'x2':/^(MP4|MOV|WEBM|MXF)$/.test(e)?'x3':/^(TTF|OTF|WOFF2?|TTC)$/.test(e)?'x4':/^(WAV|MP3|AIFF?|M4A)$/.test(e)?'x5':'x0';
+const ALINK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3.25H3.25v9.5h9.5V9.5M9.25 2.75h4v4M13 3L7.5 8.5"/></svg>';
 function drawFiles(){
  const old=$('asl'),kept=old&&old.dataset.c===aLink?[old.elements.name.value,old.elements.url.value]:null,w=mgr();
- const row=x=>`<div class="gfr"><a href="${esc(x.path?x.url+'&download='+encodeURIComponent(x.name):x.url)}"${x.path?` download="${esc(x.name)}"`:' target="_blank" rel="noopener"'}>${x.path?CLIP:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3.25H3.25v9.5h9.5V9.5M9.25 2.75h4v4M13 3L7.5 8.5"/></svg>'}<span>${esc(x.name)}</span>${x.path?`<small>${sizeT(+x.size)}</small>`:''}</a>${w?`<button type="button" class="btn sm txt warn" data-adl="${x.id}" aria-label="${esc(x.name)} 지우기">${aArm===x.id?'정말 지우기':'지우기'}</button>`:''}</div>`;
- $('v-files').innerHTML=`<h1>자료</h1><div class="asg">${CATS.map(c=>{const l=AS.filter(x=>x.cat===c),up=aUp.filter(x=>x.c===c);return `<section class="asc" data-c="${c}" aria-label="${c}"><div class="ash"><h2>${c}</h2>${w?`<button type="button" class="btn sm" data-aup>파일 올리기</button><button type="button" class="btn sm txt" data-aln aria-expanded="${aLink===c}">링크 넣기</button>`:''}</div>
-  ${w&&aLink===c?`<form class="asl" id="asl" data-c="${c}"><input name="name" required maxlength="200" placeholder="이름" aria-label="이름"><input name="url" type="url" required maxlength="500" placeholder="https://" aria-label="주소"><button class="btn sm pri">넣기</button></form>`:''}
-  ${l.map(row).join('')}${up.map(x=>`<div class="gup" data-up="${x.id}">${esc(x.n)} ${x.p}%</div>`).join('')}${l.length||up.length?'':'<p class="empty">아직 없어요.</p>'}</section>`}).join('')}</div>`;
+ const card=x=>{const t=thOf(x),e=x.path?extOf(x.name):'';return `<div class="acd"><a href="${esc(x.path?x.url+'&download='+encodeURIComponent(x.name):x.url)}" title="${esc(x.name)}"${x.path?` download="${esc(x.name)}"`:' target="_blank" rel="noopener"'}><span class="acv ${t?'':x.path?extC(e):'x0'}">${t?`<img src="${esc(t)}" alt="" loading="lazy" draggable="false">`:x.path?`<b>${esc(e)}</b>`:ALINK}</span><span class="acn">${esc(x.name)}</span></a>${w?`<button type="button" class="btn sm warn${aArm===x.id?' arm':''}" data-adl="${x.id}" aria-label="${esc(x.name)} 지우기">${aArm===x.id?'정말 지우기':'지우기'}</button>`:''}</div>`};
+ $('v-files').innerHTML=`<h1>자료</h1>${CATS.map(c=>{const l=AS.filter(x=>x.cat===c),up=aUp.filter(x=>x.c===c);return `<section class="asc" data-c="${c}" aria-label="${c}"><h2>${c}</h2><div class="agr">${l.map(card).join('')}${up.map(x=>`<div class="acd"><span class="acv x0"><b data-up="${x.id}">${x.p}%</b></span><span class="acn">${esc(x.n)}</span></div>`).join('')}
+  ${w?`<div class="anw">${aLink===c?`<form class="asl" id="asl" data-c="${c}"><input name="name" required maxlength="200" placeholder="이름" aria-label="이름"><input name="url" type="url" required maxlength="500" placeholder="https://" aria-label="주소"><span><button type="button" class="btn sm txt" data-aln>취소</button><button class="btn sm pri">넣기</button></span></form>`:`<button type="button" class="btn sm txt" data-aup>파일 올리기</button><button type="button" class="btn sm txt" data-aln>링크 넣기</button>`}</div>`:l.length||up.length?'':'<p class="empty">아직 없어요.</p>'}</div></section>`}).join('')}`;
  if(kept&&$('asl'))[$('asl').elements.name.value,$('asl').elements.url.value]=kept;
 }
+// 올릴 때 미리보기 그림을 만든다. 이미지, 영상 한 장면, mogrt 안의 thumb.png. 못 만들면 null이고 카드에 파일 종류만 보인다
+async function zipThumb(f){const b=new Uint8Array(await f.arrayBuffer()),v=new DataView(b.buffer);let p=b.length-22;
+ while(p>=0&&v.getUint32(p,true)!==0x06054b50)p--;if(p<0)return null;
+ let n=v.getUint16(p+10,true),o=v.getUint32(p+16,true);
+ while(n--&&v.getUint32(o,true)===0x02014b50){const m=v.getUint16(o+10,true),z=v.getUint32(o+20,true),a=v.getUint16(o+28,true),h=v.getUint32(o+42,true),name=new TextDecoder().decode(b.subarray(o+46,o+46+a));
+  if(/(^|\/)thumb\.(png|jpe?g)$/i.test(name)){const s=h+30+v.getUint16(h+26,true)+v.getUint16(h+28,true),d=new Blob([b.subarray(s,s+z)]);
+   return m===0?d:m===8?await new Response(d.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob():null}
+  o+=46+a+v.getUint16(o+30,true)+v.getUint16(o+32,true)}
+ return null}
+async function makeThumb(f){let u='';
+ try{const e=extOf(f.name),mo=e==='MOGRT',vid=/^(MP4|MOV|WEBM)$/.test(e);if(!mo&&!vid&&!/^(PNG|JPE?G|GIF|WEBP|SVG)$/.test(e))return null;
+  const src=mo?await zipThumb(f):f;if(!src)return null;u=URL.createObjectURL(src);let el,W,H;
+  if(vid){el=document.createElement('video');el.muted=true;el.playsInline=true;el.preload='auto';
+   await new Promise((ok,no)=>{setTimeout(no,8000);el.onerror=no;el.onloadeddata=()=>{el.onseeked=ok;el.currentTime=Math.min(1,(el.duration||0)/3)||.01};el.src=u});W=el.videoWidth;H=el.videoHeight}
+  else{el=new Image();el.src=u;await el.decode();W=el.naturalWidth||640;H=el.naturalHeight||360}
+  if(!W||!H)return null;const k=Math.min(1,640/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));
+  // 배경이 투명한 로고·자막은 흰 글자도 검은 글자도 보이게 중간 회색을 깐다
+  const g=c.getContext('2d');g.drawImage(el,0,0,c.width,c.height);g.globalCompositeOperation='destination-over';g.fillStyle='#8f8e89';g.fillRect(0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',.82))}
+ catch(e){return null}finally{if(u)URL.revokeObjectURL(u)}}
 const aDraw=()=>{if(tab==='files'&&me)drawFiles()};
 function addAssets(files,c){
  const big=files.filter(f=>f.size>GMAX),fs=files.filter(f=>f.size&&f.size<=GMAX);
@@ -921,8 +945,10 @@ function addAssets(files,c){
  fs.forEach(f=>{const x={id:Math.random().toString(36).slice(2),c,n:f.name.normalize('NFC').slice(-200),p:0};aUp.push(x);upN++;
   aQ=aQ.then(async()=>{try{
     const j=await call('file_add',{dir:'lib',name:f.name,size:f.size});
-    await putFile(j.url,f,p=>{x.p=p;const n=$('v-files').querySelector(`[data-up="${x.id}"]`);if(n)n.textContent=`${x.n} ${p}%`});
-    const r=await call('asset_add',{cat:c,name:x.n,path:j.path,size:f.size});aUp=aUp.filter(v=>v!==x);setData(r.data);if(!big.length)say('올렸어요')}
+    await putFile(j.url,f,p=>{x.p=p;const n=$('v-files').querySelector(`[data-up="${x.id}"]`);if(n)n.textContent=p+'%'});
+    let thumb;const t=await makeThumb(f);
+    if(t)try{const q=await call('file_add',{dir:'lib',name:'thumb.jpg',size:t.size});await putFile(q.url,t,()=>{});thumb=q.path}catch(e){}// 미리보기가 안 올라가도 파일은 남긴다
+    const r=await call('asset_add',{cat:c,name:x.n,path:j.path,size:f.size,thumb});aUp=aUp.filter(v=>v!==x);setData(r.data);if(!big.length)say('올렸어요')}
    catch(e){aUp=aUp.filter(v=>v!==x);if(e.message==='auth')fail(e);else say(e.text||`${x.n}: 올리지 못했어요. 다시 넣어 주세요`,1)}
    upN--;aDraw()})});
  aDraw()}
