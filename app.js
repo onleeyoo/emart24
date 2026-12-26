@@ -68,8 +68,7 @@ $('v-plan').innerHTML=`<h1>제작 일정</h1>
 <div class="box" id="tbox" hidden tabindex="0" aria-label="전체 일정표"><table><thead><tr><th>구분</th>${['컷','후반','PM'].map(t=>th('who',t)).join('')}${['촬영','촬영본 전달','컷편 1차','컷편 2차','후반 1차','후반 2차','후반 3차','숏폼 구간제안','썸네일','숏폼 1차','롱폼 발행','숏폼 발행 1','숏폼 발행 2'].map(t=>th('date',t)).join('')}</tr></thead><tbody id="tb"></tbody></table></div>
 <div class="box gantt" tabindex="0" aria-label="제작 타임라인"><div class="g" id="g"></div></div>
 <div class="legend" id="lg"><span><i style="background:#a3d6d6"></i>1차까지</span><span><i style="background:#dff1f1"></i>2·3차까지</span><span><i style="background:#37352f"></i>촬영·발행</span><span><i style="box-shadow:inset 0 0 0 1.5px #37352f"></i>숏폼 발행</span><span><i style="background:#fdebec"></i>공휴일</span><span><i style="border:1.5px dashed #37352f"></i>예상 촬영일</span><span><i style="border-radius:50%;background:#37352f"></i>숏폼 구간제안</span><span><i style="box-shadow:inset 0 0 0 1.5px #37352f"></i>썸네일</span></div>
-<div class="legend"><span>시사: 1차 내부시사, 2차 대행사, 3차 클라이언트</span></div>
-<section class="upcoming"><h2>다가오는 일정</h2><div class="next" id="nx"></div></section>`;
+<div class="legend"><span>시사: 1차 내부시사, 2차 대행사, 3차 클라이언트</span></div>`;
 
 // ───── 상태 ─────
 let A={};const ROLES=[['cut','컷'],['post','후반'],['master','PM']];
@@ -147,9 +146,6 @@ function events(){
  return ev.sort((a,b)=>D(a.d)-D(b.d));
 }
 function drawLists(){
- const nx=events().filter(e=>D(e.d)>=today);
- $('nx').innerHTML=nx.slice(0,5).map(e=>`<div class="nx"><span>${full(e.d)}</span><b>${e.t}</b><span><i class="tag c${e.i%3}"></i>${dd(e.d)}</span></div>`).join('');
- document.querySelector('.upcoming').hidden=!nx.length;
  $('tb').innerHTML=EP.map((e,i)=>`<tr><th><i class="tag c${i%3}"></i>${e.n}</th>${ROLES.map(x=>`<td class="pc">${pick(e,x[0])}</td>`).join('')}${td(e,'shoot')}${['give','cut1','cut2','post1','post2','post3','clip','thumb','sdraft','pub'].map(k=>td(e,k,['give','post3','clip','sdraft'].includes(k)?'-':'없음')).join('')}${td(e,'s0')}${td(e,'s1')}</tr>`).join('');
 }
 drawLists();
