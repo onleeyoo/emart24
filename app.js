@@ -528,7 +528,7 @@ function blk(x,w){
  return `<div class="bk k-${x.kind}${chk&&x.done_at?' done':''}${x.pin&&!x.done_at?' pin':''}${x.up?' up':''}${x.ghost?' gh':''}" data-id="${x.id}">${w?'<button type="button" class="hdl" aria-label="줄 메뉴" aria-haspopup="dialog"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M3 3.5h.01M7 3.5h.01M3 8h.01M7 8h.01M3 12.5h.01M7 12.5h.01"/></svg></button>':''}${
   x.kind==='todo'||chk&&!w?`<input type="checkbox" data-done ${x.done_at?'checked':''} aria-label="반영 완료">`:''}${
   x.kind==='file'?(x.up?`<span class="fl">${IFL}<b>${esc(x.body)}</b><em>올리는 중</em></span>`:`<a class="fl" href="${esc(fileUrl(x))}" target="_blank" rel="noopener" draggable="false">${IFL}<b>${esc(x.body)}</b></a>`):x.kind==='img'?`<div class="fig"><button type="button" class="zm" data-zoom aria-label="사진 크게 보기"><img src="${esc(srcOf(x))}" alt="${esc(x.body)}" draggable="false"></button>${tx}</div>`:`${x.pin&&x.kind==='todo'?'<b class="star">중요</b>':''}${tx}`}${
-  chk&&x.done_at&&!doc?`<span class="by">${esc(x.done_by)} 반영</span>`:''}${w&&x.kind==='text'?`<button type="button" class="btn sm txt cmb ckb" data-tock>체크리스트</button>`:''}${w&&x.kind==='h'&&x.stage==='src'?`<button type="button" class="btn sm txt" data-pick>파일 첨부</button>`:''}${!doc&&x.kind!=='h'?`<button type="button" class="btn sm txt cmb" data-cm>코멘트</button>`:''}${tag}${doc?'':cmts(x)}</div>`}
+  chk&&x.done_at&&!doc?`<span class="by">${esc(x.done_by)} 반영</span>`:''}${w&&x.kind==='text'?`<button type="button" class="btn sm txt cmb ckb" data-tock>체크리스트</button>`:''}${w?`<button type="button" class="btn sm txt cmb atb" data-pick>파일 첨부</button>`:''}${!doc&&x.kind!=='h'?`<button type="button" class="btn sm txt cmb" data-cm>코멘트</button>`:''}${tag}${doc?'':cmts(x)}</div>`}
 // 줄 아래 코멘트. 로그인한 사람은 누구나 달고, 지우는 건 쓴 사람과 PD·PM만
 let cm=null; // 쓰고 있는 코멘트 {id:줄, t:글}
 const kst=t=>md(iso(Math.floor((Date.parse(t)+9*36e5)/864e5)));
@@ -542,13 +542,11 @@ const fdLink=(ep,t='드라이브 폴더 열기')=>FD[ep]?`<a href="${esc(FD[ep])
 function epHead(e){const row=(k,t,v)=>`<div><dt>${ico(k)}${t}</dt><dd>${v}</dd></div>`,d=k=>dcell(e,k,full(dateOf(e,k))+(k==='shoot'&&e.est?' 예상':''));
  return `${epv?`<a class="back" href="#plan" data-back>‹ ${PLAN}</a>`:''}<h1>${e.n}</h1><dl class="prop">${row('st','상태',stBtn(e,'gst'))}${ROLES.map(([k,t])=>row('who',t,pick(e,k))).join('')}${row('date','촬영',d('shoot'))}${row('date','발행',d('pub'))}${FD[e.n]?row('dir','드라이브',fdLink(e.n,'폴더 열기')):''}</dl>`}
 const epLinks=e=>LK.filter(x=>x.ep===e.n).map(x=>`<div class="lk"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a></div>`).join('');
-// 파일 놓는 자리. 끌어다 놓아도 되고 눌러서 골라도 된다. 기획안은 파일이 먼저라 맨 위에 둔다
-const TOPF={plan:'기획안 파일',splan:'숏폼 기획안 파일'};
-const dzone=st=>`<button type="button" class="dz${TOPF[st]?' top':''}" data-pick><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10.5v-8M4.8 5.5 8 2.3l3.2 3.2M2.5 10v2.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V10"/></svg><span><b>${TOPF[st]||(DOCS[st]?'파일':'사진·파일')}</b> 끌어다 놓기 또는 눌러서 선택</span></button>`;
-// 놓는 자리로 온 파일이 들어갈 순서: 기획안은 맨 위 파일들 바로 뒤, 나머지는 맨 아래
+const TOPF={plan:1,splan:1};
+// 버튼으로 고른 파일이 들어갈 순서: 기획안은 맨 위 파일들 바로 뒤, 나머지는 맨 아래
 const dzAt=()=>{const l=list();if(!TOPF[P.stage])return l.length;const i=l.findIndex(x=>!media(x));return i<0?l.length:i};
-// 소스의 제목 아래 묶음 끝(빈 줄은 건너뛴다)
-const secAt=id=>{const l=list(),h=l.findIndex(x=>x.id===id);if(h<0)return l.length;let n=h+1,i=n;while(l[n]&&l[n].kind!=='h'){n++;if(media(l[n-1])||l[n-1].body.trim())i=n}return i};
+// 줄에서 고른 파일은 그 줄 바로 아래, 소스의 제목에서는 그 묶음 끝에 들어간다(빈 줄은 건너뛴다)
+const secAt=id=>{const l=list(),h=l.findIndex(x=>x.id===id);if(h<0)return l.length;if(l[h].kind!=='h'||l[h].stage!=='src')return h+1;let n=h+1,i=n;while(l[n]&&l[n].kind!=='h'){n++;if(media(l[n-1])||l[n-1].body.trim())i=n}return i};
 function drawFb(){
  const L=planEps(),hasMine=PAGE==='editor'&&L.length;
  // 글을 쓰는 중에는 다시 그리지 않는다
@@ -564,7 +562,7 @@ function drawFb(){
  let body='';
  if(e)body=`<div class="tabs" role="group" aria-label="차수 고르기">${epTabs(e).map((k,i,l)=>`${!DOCS[k]&&DOCS[l[i-1]]?'<span>피드백</span>':''}<button type="button" data-s="${k}" aria-pressed="${k===st}" class="${wrote(e.n,k)?'has':''}">${fname(e,k)}</button>`).join('')}</div>
   ${st==='src'?epLinks(e):''}
-  ${w?`${TOPF[st]?dzone(st):''}<div id="pg"></div><div class="pbar"><button type="button" class="btn" data-ck><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="m5.2 8.2 2 2 3.6-4.2"/></svg>체크리스트</button>${TOPF[st]?'':dzone(st)}</div><div id="pend"></div>`:view1(blocks(e.n,st))||(st==='src'&&LK.some(x=>x.ep===e.n)?'':`<p class="empty">아직 올라온 ${DOCS[st]||'피드백'}${st==='src'?'가':'이'} 없어요.</p>`)}`;
+  ${w?`<div class="pf"><div id="pg"></div><div class="pbar"><button type="button" class="btn" data-ck><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="m5.2 8.2 2 2 3.6-4.2"/></svg>체크리스트</button><button type="button" class="btn" data-pick><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10.5v-8M4.8 5.5 8 2.3l3.2 3.2M2.5 10v2.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V10"/></svg>${TOPF[st]?'기획안 파일 첨부':'사진·파일 첨부'}</button><span>파일은 이 안 어디에 놓아도 돼요</span></div><div id="pend"></div></div>`:view1(blocks(e.n,st))||(st==='src'&&LK.some(x=>x.ep===e.n)?'':`<p class="empty">아직 올라온 ${DOCS[st]||'피드백'}${st==='src'?'가':'이'} 없어요.</p>`)}`;
  else{const gs=[];L.forEach(g=>{fstages(g).forEach(k=>{const h=view1(blocks(g.n,k));if(h)gs.push(`<section class="fbg"><h2><button type="button" data-f="${g.n}" data-s="${k}">${g.n} ${fname(g,k)}</button>${head(g,k)}${fdLink(g.n)}</h2>${h}</section>`)})});
   body=gs.join('')||`<p class="empty">맡은 회차에 올라온 피드백이 아직 없어요.</p>`}
  $('v-fb').innerHTML=(epv?'':`<div class="pills" role="group" aria-label="회차 고르기">${hasMine?`<button type="button" data-f="mine" aria-pressed="${fbEp==='mine'}">내 회차</button>`:''}${L.map(g=>`<button type="button" data-f="${g.n}" aria-pressed="${fbEp===g.n}">${g.n}</button>`).join('')}</div>`)+(e?epHead(e):'')+body;
@@ -771,7 +769,9 @@ let hd=null;
 // 눌러서 고르기
 let pickAt=null;const pick2=document.createElement('input');pick2.type='file';pick2.multiple=true;pick2.hidden=true;document.body.append(pick2);
 pick2.onchange=()=>{if(pick2.files.length&&P&&pickAt&&P.ep===pickAt[0]&&P.stage===pickAt[1])addFiles(pick2.files,pickAt[2]?secAt(pickAt[2]):dzAt())};
-const dzOn=(on,z)=>{V.classList.toggle('fdrag',on);V.querySelector('.dz')?.classList.toggle('on',on&&!!z)};
+const dzOn=on=>V.classList.toggle('fdrag',on);
+// 기획안은 줄 밖에 놓으면 맨 위 파일 자리로 간다
+const dropAt=e=>TOPF[P.stage]&&!e.target.closest?.('#pg')?dzAt():gap(e.clientY);
 V.addEventListener('pointerdown',e=>{const h=e.target.closest('.hdl');if(!h||e.button)return;e.preventDefault();hd={h,y:e.clientY,on:false,i:0,open:!!mn&&mn.el===h};h.setPointerCapture(e.pointerId)});
 V.addEventListener('pointermove',e=>{if(!hd)return;if(!hd.on&&Math.abs(e.clientY-hd.y)<5)return;if(!hd.on){hd.on=true;closeMenu();hd.h.closest('.bk').classList.add('mv')}
  if(e.clientY<60)scrollBy(0,-12);else if(e.clientY>innerHeight-60)scrollBy(0,12);hd.i=gap(e.clientY);mark(1,hd.i)});
@@ -781,9 +781,9 @@ const endMv=ok=>{if(!hd)return;const o=hd;hd=null;mark(null);o.h.closest('.bk')?
 V.addEventListener('pointerup',()=>endMv(true));V.addEventListener('pointercancel',()=>endMv(false));
 // 쓸 수 없는 화면에 놓으면 브라우저가 파일을 열어 버리지 않게 막기만 한다
 const hasF=e=>{if(tab!=='fb'||!me||![...e.dataTransfer.types].includes('Files'))return false;if(P)return true;e.preventDefault();e.dataTransfer.dropEffect='none';return false};
-document.addEventListener('dragover',e=>{if(!hasF(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';const z=e.target.closest?.('.dz');dzOn(true,z);z?mark(null):mark(1,gap(e.clientY))});
+document.addEventListener('dragover',e=>{if(!hasF(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';dzOn(true);mark(1,dropAt(e))});
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget&&P&&$('pg')){mark(null);dzOn(false)}});
-document.addEventListener('drop',e=>{if(!hasF(e))return;e.preventDefault();const i=e.target.closest?.('.dz')?dzAt():gap(e.clientY);mark(null);dzOn(false);addFiles(e.dataTransfer.files,i)});
+document.addEventListener('drop',e=>{if(!hasF(e))return;e.preventDefault();const i=dropAt(e);mark(null);dzOn(false);addFiles(e.dataTransfer.files,i)});
 
 // ───── 편집 가이드 ─────
 // 허용한 태그만 남긴다. 저장할 때, 받아올 때, 붙여넣을 때 모두 거친다
