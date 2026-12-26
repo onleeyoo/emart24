@@ -665,14 +665,17 @@ document.addEventListener('drop',e=>{if(!hasF(e))return;e.preventDefault();const
 // ───── 편집 가이드 ─────
 // 허용한 태그만 남긴다. 저장할 때, 받아올 때, 붙여넣을 때 모두 거친다
 const TAGS='P H3 UL OL LI B A BR TABLE THEAD TBODY TR TH TD'.split(' '),CLS=['bl','ck','nt','star','dim','small'];
+const GFILE=/^gd\/[0-9a-f-]{36}\.[a-z0-9]{1,10}$/;
 function cleanHtml(html){
  const src=new DOMParser().parseFromString(String(html??''),'text/html').body,out=document.createElement('div');
  const walk=(from,to)=>from.childNodes.forEach(n=>{
   if(n.nodeType===3)return void to.append(n.data.replace(/\u00a0/g,' '));
   if(n.nodeType!==1||/^(SCRIPT|STYLE|TEMPLATE|IFRAME|OBJECT|SVG|MATH|NOSCRIPT|TITLE|TEXTAREA|SELECT)$/i.test(n.tagName))return;
+  // 올린 자료는 파일 주소·이름·크기만 남기고, 보이는 모양은 decoFigs가 붙인다
+  if(n.tagName==='FIGURE'){if(GFILE.test(n.dataset.f||'')){const e=document.createElement('figure');e.dataset.f=n.dataset.f;e.dataset.n=(n.dataset.n||'파일').slice(0,200);e.dataset.s=String(parseInt(n.dataset.s)||0);out.append(e)}return}
   let t={STRONG:'B',DIV:'P',H1:'H3',H2:'H3',H4:'H3'}[n.tagName]||n.tagName;
   // 문단 안에 목록이나 문단이 들어 있으면 겉 문단은 벗긴다. 칸과 목록 안의 문단도 벗긴다
-  if(t==='P'&&(n.querySelector('p,div,ul,ol,table,h1,h2,h3,h4')||to.closest('li,td,th,p,h3')))t='';
+  if(t==='P'&&(n.querySelector('p,div,ul,ol,table,h1,h2,h3,h4,figure')||to.closest('li,td,th,p,h3')))t='';
   if(t==='B'&&/^(normal|400)$/.test(n.style.fontWeight))t='';
   if(!TAGS.includes(t)){walk(n,to);return}
   const e=document.createElement(t);
@@ -685,19 +688,101 @@ function cleanHtml(html){
 }
 // 서버에서 받은 가이드. 고치는 중인 화면은 건드리지 않는다
 let gEd=null,gRev=null;
-function setGuide(g){const l=a=>(a||[]).map(cleanHtml);g=g||{rev:0};
- G={rev:g.rev,must:l(g.must),concept:l(g.concept),sections:(g.sections||[]).map(s=>({t:s.t,open:!!s.open,h:cleanHtml(s.h)}))}}
+function setGuide(g){const l=a=>(a||[]).map(cleanHtml);if(!g)GF={};g=g||{rev:0};
+ // 서명 주소는 12시간짜리라 6시간이 지나면 새 것으로 바꾼다
+ Object.entries(g.files||{}).forEach(([p,u])=>{if(!GF[p]||Date.now()-GF[p].at>216e5)GF[p]={u,at:Date.now()}});
+ G={rev:g.rev,must:l(g.must),concept:l(g.concept),sections:(g.sections||[]).map(s=>({t:s.t,open:!!s.open,h:cleanHtml(s.h)}))};decoFigs()}
+// ── 올린 자료(사진·파일) ──
+let GF={},upN=0;
+const GMAX=50*1048576,sizeT=n=>n<1048576?Math.max(1,Math.round(n/1024))+'KB':(n/1048576).toFixed(n<10485760?1:0)+'MB';
+const figOf=o=>`<figure data-f="${o.f}" data-n="${esc(o.n)}" data-s="${o.s}"></figure>`;
+const CLIP='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.25 1.75h-5v12.5h7.5v-10z"/><path d="M9.25 1.75v2.5h2.5"/></svg>';
+function decoFigs(){
+ $('v-guide').querySelectorAll('figure[data-f]').forEach(x=>{const {f,n,s}=x.dataset,u=(GF[f]||{}).u||'',ed=!!x.closest('.ge'),pic=/\.(jpg|jpeg|png|webp|gif)$/.test(f);
+  const down=u?u+'&download='+encodeURIComponent(n):'';
+  if(x.dataset.on){if(x.dataset.u!==u){x.dataset.u=u;x.querySelector('a').href=down;const i=x.querySelector('img');if(i)i.src=u}return}
+  x.dataset.on=1;x.dataset.u=u;x.className=pic?'gfg pic':'gfg';if(ed){x.contentEditable='false';x.draggable=true}
+  x.innerHTML=(pic?`<button type="button" class="zm" data-gz aria-label="${esc(n)} 크게 보기"><img src="${esc(u)}" alt="${esc(n)}" loading="lazy" draggable="false"></button>`:'')
+   +`<div class="gfr"><a href="${esc(down)}" download="${esc(n)}">${pic?'':CLIP}<span>${esc(n)}</span><small>${sizeT(+s)}</small></a>${ed?'<button type="button" class="btn sm txt warn" data-g="frm">지우기</button>':''}</div>`});
+ // 고칠 때는 자료 사이와 끝에 글을 쓸 줄을 둔다. 빈 줄은 저장할 때 빠진다
+ $('v-guide').querySelectorAll('#gsecs .ge>figure').forEach(x=>{const n=x.nextElementSibling;if(!n||n.nodeName==='FIGURE')x.insertAdjacentHTML('afterend','<p><br></p>')});
+}
+// 놓을 자리: 항목(i)과 그 안에서 몇 번째 앞(k)인지. 마지막 항목보다 아래면 '편집 자료' 항목에 쌓는다
+const gSecs=()=>[...$('v-guide').querySelectorAll('details.tg2,.gsec')],gBody=x=>x.matches('.gsec')?x.querySelector('.ge'):x.open?x.querySelector(':scope>div'):null;
+const GNEW='편집 자료';
+function gAt(y){const l=gSecs();let i=l.findIndex(x=>y<x.getBoundingClientRect().bottom);if(i<0)return{i:-1,k:1e4};
+ const b=gBody(l[i]);if(!b)return{i,k:1e4};const c=[...b.children],k=c.findIndex(n=>{const r=n.getBoundingClientRect();return y<r.top+r.height/2});return{i,k:k<0?1e4:k}}
+function gMark(o){document.querySelectorAll('.gda,.gdb').forEach(x=>x.classList.remove('gda','gdb'));if(!o)return;
+ const l=gSecs(),x=l[o.i<0?l.length-1:o.i];if(!x)return;const b=o.i<0?null:gBody(x),c=b&&b.children;
+ if(!c||!c.length)x.classList.add('gdb');else if(c[o.k])c[o.k].classList.add('gda');else c[c.length-1].classList.add('gdb')}
+// 고치는 화면이면 그 자리에 넣고, 보는 화면이면 바로 저장한다
+function edSec(i){if(i>=0&&$('gsecs').children[i])return $('gsecs').children[i];
+ const l=[...$('gsecs').children],x=l.find(v=>v.querySelector('input').value.trim()===GNEW);if(x)return x;
+ $('gsecs').insertAdjacentHTML('beforeend',secEd({t:GNEW,h:'',open:true}));return $('gsecs').lastElementChild}
+async function gPut(html,at,title){
+ if(gEd){const b=edSec(at.i).querySelector('.ge'),d=document.createElement('div');d.innerHTML=html;const c=b.children[at.k]||null;[...d.childNodes].forEach(n=>b.insertBefore(n,c));gEd.dirty=true;return decoFigs()}
+ for(let n=0;;n++){
+  const secs=G.sections.map(s=>({...s}));let i=title==null?-1:secs[at.i]&&secs[at.i].t===title?at.i:secs.findIndex(s=>s.t===title);
+  if(i<0)i=secs.findIndex(s=>s.t===GNEW);if(i<0)i=secs.push({t:GNEW,open:true,h:''})-1;
+  const d=document.createElement('div'),e=document.createElement('div');d.innerHTML=secs[i].h;e.innerHTML=html;const c=d.children[at.k]||null;[...e.childNodes].forEach(x=>d.insertBefore(x,c));secs[i].h=d.innerHTML;
+  try{const j=await call('guide_save',{rev:G.rev,must:G.must,concept:G.concept,sections:secs});gOpen[secs[i].t]=true;setGuide(j.guide);draw();return}
+  // 그 사이 다른 사람이 저장했으면 최신 내용을 받아서 다시 얹는다
+  catch(x){if(x.status!==409||n>3)throw x;setGuide((await call('me')).guide)}}
+}
+function putFile(url,file,on){return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('content-type',file.type||'application/octet-stream');x.setRequestHeader('cache-control','max-age=31536000');
+ x.upload.onprogress=e=>e.lengthComputable&&on(Math.round(e.loaded/e.total*100));x.onload=()=>x.status<300?ok():no(Error('up'));x.onerror=()=>no(Error('up'));x.send(file)})}
+let gQ=Promise.resolve();
+function addGFiles(files,at){
+ const big=files.filter(f=>f.size>GMAX),fs=files.filter(f=>f.size&&f.size<=GMAX);
+ if(big.length)say(`${big[0].name}${big.length>1?` 외 ${big.length-1}개`:''}: 50MB가 넘어서 못 올려요. 드라이브에 올리고 링크로 넣어 주세요`,1);
+ if(!fs.length)return;
+ const ed=gEd,title=ed||at.i<0?null:(G.sections[at.i]||{}).t,ph=fs.map(f=>{const x=document.createElement('div');x.className='gup';x.contentEditable='false';x.textContent=f.name;return x});
+ // 올라가는 동안 보이는 자리. 저장되는 내용에는 들어가지 않는다
+ const l=gSecs(),sec=ed?edSec(at.i):l[at.i],b=sec&&gBody(sec),c=b&&b.children[at.k]||null;
+ ph.forEach(x=>b?b.insertBefore(x,c):sec?sec.append(x):$('v-guide').append(x));
+ upN++;gQ=gQ.then(async()=>{const done=[];
+  for(const [i,f] of fs.entries()){const set=t=>ph[i].textContent=`${f.name} ${t}`;
+   try{set('0%');const j=await call('file_add',{name:f.name,size:f.size});await putFile(j.url,f,p=>set(p+'%'));GF[j.path]={u:j.view||URL.createObjectURL(f),at:Date.now()};
+    const o={f:j.path,n:f.name.normalize('NFC'),s:f.size};
+    // 고치는 화면에서 넣은 것은 그 자리에 바로 바꿔 넣는다. 취소했으면 버린다
+    if(ed){if(gEd===ed&&ph[i].isConnected){ph[i].insertAdjacentHTML('beforebegin',figOf(o));ph[i].remove();ed.dirty=true;decoFigs()}}else{done.push(o);set('100%')}}
+   catch(e){ph[i].remove();if(e.message==='auth'){fail(e);break}say(e.text||`${f.name}: 올리지 못했어요. 다시 넣어 주세요`,1)}}
+  if(done.length)try{await gPut(done.map(figOf).join(''),at,title);if(!gEd)say('올렸어요')}catch(e){fail(e)}
+  ph.forEach(x=>x.remove())}).finally(()=>upN--)}
+const gCan=()=>tab==='guide'&&mgr()&&!!G.rev;
+let gDrag=null;
+const gType=e=>{const t=[...e.dataTransfer.types];return gDrag?'move':t.includes('Files')?'file':t.includes('text/uri-list')?'link':''};
+$('v-guide').addEventListener('dragstart',e=>{const x=e.target.closest?.('.ge figure');if(x){gDrag=x;e.dataTransfer.setData('text/plain',x.dataset.n);e.dataTransfer.effectAllowed='move'}});
+document.addEventListener('dragend',()=>{gDrag=null;if(tab==='guide')gMark(null)});
+document.addEventListener('dragover',e=>{if(tab!=='guide'||!me)return;const t=gType(e);if(!t)return;e.preventDefault();
+ if(!gCan()){e.dataTransfer.dropEffect='none';return}e.dataTransfer.dropEffect=t==='move'?'move':t==='link'?'link':'copy';gMark(gAt(e.clientY))});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget&&tab==='guide')gMark(null)});
+document.addEventListener('drop',e=>{if(tab!=='guide'||!me)return;const t=gType(e);if(!t)return;e.preventDefault();gMark(null);if(!gCan())return;
+ const at=gAt(e.clientY),x=gDrag;gDrag=null;
+ if(t==='move'){if(!gEd||!x.isConnected)return;const b=edSec(at.i).querySelector('.ge'),c=b.children[at.k]||null;if(c!==x)b.insertBefore(x,c);gEd.dirty=true;return decoFigs()}
+ if(t==='file'){const it=[...e.dataTransfer.items].filter(i=>i.kind==='file'),dir=it.some(i=>i.webkitGetAsEntry?.()?.isDirectory);
+  const fs=it.filter(i=>!i.webkitGetAsEntry?.()?.isDirectory).map(i=>i.getAsFile()).filter(Boolean);
+  if(dir)say('폴더는 zip으로 묶어서 넣어 주세요',1);return addGFiles(fs,at)}
+ const u=e.dataTransfer.getData('text/uri-list').split(/\r?\n/).find(v=>/^https?:\/\/\S+$/i.test(v));if(!u)return;
+ const a=new DOMParser().parseFromString(e.dataTransfer.getData('text/html'),'text/html').querySelector('a');
+ gPut(`<p><a href="${esc(u)}" target="_blank" rel="noopener">${esc((a&&a.textContent.trim())||u)}</a></p>`,at,at.i<0?null:(G.sections[at.i]||{}).t).then(()=>{if(!gEd)say('링크를 넣었어요')},fail)});
+$('v-guide').addEventListener('click',e=>{const z=e.target.closest('[data-gz]');if(z){$('lbi').src=z.querySelector('img').src;$('lb').showModal()}});
+addEventListener('beforeunload',e=>{if(upN)e.preventDefault()});
+
 // 체크 목록은 보는 화면에서만 체크박스를 붙인다
 function withChecks(h){const d=document.createElement('div');d.innerHTML=h;
  d.querySelectorAll('ul.ck>li').forEach(li=>{const w=document.createElement('label'),i=document.createElement('input'),sp=document.createElement('span');i.type='checkbox';sp.append(...li.childNodes);w.append(i,sp);li.append(w)});return d.innerHTML}
 const lis=a=>`<ul class="bl">${(a.length?a:['<br>']).map(x=>`<li>${x}</li>`).join('')}</ul>`;
 const secEd=s=>`<div class="gsec" data-open="${s.open?1:''}"><div class="gsh"><input value="${esc(s.t)}" maxlength="100" placeholder="제목" aria-label="제목"><button type="button" class="btn sm txt" data-g="up" aria-label="위로">↑</button><button type="button" class="btn sm txt" data-g="down" aria-label="아래로">↓</button><button type="button" class="btn sm txt warn" data-g="rm">지우기</button></div><div class="ge" contenteditable="true" role="textbox" aria-multiline="true" aria-label="내용">${s.h||'<p><br></p>'}</div></div>`;
+let gOpen={}; // 내가 펼치거나 접은 항목은 다시 그려도 그대로 둔다
+$('v-guide').addEventListener('toggle',e=>{if(e.target.matches('details.tg2'))gOpen[e.target.dataset.t]=e.target.open},true);
 function drawGuide(){
  if(gEd||gRev===G.rev+'|'+mgr())return;gRev=G.rev+'|'+mgr();
  $('v-guide').innerHTML=`<div class="gtop"><h1>편집 가이드</h1>${mgr()&&G.rev?'<button type="button" class="btn" data-g="edit">수정</button>':''}</div>
  ${mustBox()}
  ${G.concept.length?`<div class="callout"><b>시즌2 컨셉</b><ul>${G.concept.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
- <h2>가이드</h2>${G.sections.map(s=>`<details class="tg2"${s.open?' open':''}><summary>${esc(s.t)}</summary><div>${withChecks(s.h)}</div></details>`).join('')}`;
+ <h2>가이드</h2>${G.sections.map(s=>`<details class="tg2" data-t="${esc(s.t)}"${gOpen[s.t]??s.open?' open':''}><summary>${esc(s.t)}</summary><div>${withChecks(s.h)}</div></details>`).join('')}`;
+ decoFigs();
 }
 function editGuide(){
  gEd={rev:G.rev,dirty:false};gRev=null;
@@ -708,16 +793,17 @@ function editGuide(){
  <div class="callout"><b>시즌2 컨셉</b><div class="ge" contenteditable="true" role="textbox" aria-multiline="true" aria-label="시즌2 컨셉" id="gcon">${lis(G.concept)}</div></div>
  <h2>가이드</h2><div id="gsecs">${G.sections.map(secEd).join('')}</div><button type="button" class="btn" data-g="add">+ 항목 추가</button>`;
  try{document.execCommand('defaultParagraphSeparator',false,'p')}catch(e){}
- scrollTo(0,0);
+ decoFigs();scrollTo(0,0);
 }
 // 목록 칸: 목록에서 빠져나온 문단도 한 줄로 친다
-function lines(el){const d=document.createElement('div'),r=[];d.innerHTML=cleanHtml(el.innerHTML);let run='';
+function lines(el){const d=document.createElement('div'),r=[];d.innerHTML=cleanHtml(el.innerHTML);d.querySelectorAll('figure').forEach(x=>x.remove());let run='';
  const flush=()=>{if(run.trim())r.push(run.trim());run=''};
  d.childNodes.forEach(n=>{const t=n.nodeName;if(t==='UL'||t==='OL'){flush();[...n.children].forEach(li=>li.textContent.trim()&&r.push(li.innerHTML.trim()))}
   else if(t==='P'||t==='H3'){flush();r.push(n.innerHTML.trim())}else if(t==='BR')flush();else if(t==='TABLE'){flush();n.querySelectorAll('tr').forEach(x=>{const v=[...x.cells].map(c=>c.innerHTML).join(' ').trim();if(v)r.push(v)})}else run+=n.outerHTML??esc(n.data)});
  flush();return r}
 const caret=()=>{const s=getSelection(),n=s.rangeCount?s.anchorNode:null,e=n&&(n.nodeType===1?n:n.parentElement);return e&&e.closest('#v-guide .ge')?e:null};
 async function saveGuide(b){
+ if(upN)return say('파일이 다 올라간 다음에 저장해 주세요',1);
  const secs=[...$('gsecs').children].map(x=>({t:x.querySelector('input').value.trim(),open:!!x.dataset.open,h:cleanHtml(x.querySelector('.ge').innerHTML)})).filter(s=>s.t||s.h);
  const no=secs.findIndex(s=>!s.t);if(no>=0){say('제목이 비어 있어요',1);[...$('gsecs').querySelectorAll('input')].find(i=>!i.value.trim())?.focus();return}
  const ge=$('v-guide').querySelectorAll('.ge,.gsh input');
@@ -728,10 +814,14 @@ async function saveGuide(b){
 }
 $('v-guide').addEventListener('mousedown',e=>{if(e.target.closest('.gbar button'))e.preventDefault()});// 누를 때 글자 선택이 풀리지 않게
 $('v-guide').addEventListener('input',()=>{if(gEd)gEd.dirty=true});
-$('v-guide').addEventListener('paste',e=>{if(!e.target.closest('.ge'))return;e.preventDefault();
+$('v-guide').addEventListener('paste',e=>{const ge=e.target.closest('.ge');if(!ge)return;e.preventDefault();
+ // 캡처나 파일을 붙여넣으면 쓰던 줄 아래에 올린다. 글이 같이 있으면(오피스 등) 글을 넣는다
+ const fs=[...e.clipboardData.files];if(fs.length&&!e.clipboardData.getData('text/plain')){const i=[...$('gsecs').children].indexOf(ge.closest('.gsec'));let n=caret();while(n&&n.parentElement!==ge)n=n.parentElement;
+  return addGFiles(fs,{i,k:n?[...ge.children].indexOf(n)+1:1e4})}
  const h=e.clipboardData.getData('text/html'),t=e.clipboardData.getData('text/plain'),c=h&&cleanHtml(h);
- c?document.execCommand('insertHTML',false,c):document.execCommand('insertText',false,t)});
-$('v-guide').addEventListener('drop',e=>{if(e.target.closest('.ge'))e.preventDefault()});
+ // 주소만 붙여넣으면 바로 링크가 된다. 글자를 골라 둔 상태면 그 글자에 건다
+ if(/^https?:\/\/\S+$/i.test(t.trim())){const u=t.trim();return void(getSelection().isCollapsed?document.execCommand('insertHTML',false,`<a href="${esc(u)}">${esc(u)}</a>`):document.execCommand('createLink',false,u))}
+ c?document.execCommand('insertHTML',false,c):document.execCommand('insertText',false,t);decoFigs()});
 $('v-guide').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b){if(gEd&&e.target.closest('.ge a'))e.preventDefault();return}
  const g=b.dataset.g,sec=b.closest('.gsec'),x=caret(),cmd=(c,v)=>document.execCommand(c,false,v);
  if(g==='edit')return editGuide();
@@ -739,6 +829,7 @@ $('v-guide').addEventListener('click',e=>{const b=e.target.closest('[data-g]');i
  if(g==='save')return saveGuide(b);
  if(g==='cancel'){if(gEd.dirty&&!b.dataset.arm){b.dataset.arm=1;b.textContent='정말 취소';setTimeout(()=>{delete b.dataset.arm;b.textContent='취소'},4000);return}gEd=null;return drawGuide()}
  if(g==='add'){$('gsecs').insertAdjacentHTML('beforeend',secEd({t:'',h:''}));$('gsecs').lastElementChild.querySelector('input').focus();gEd.dirty=true;return}
+ if(g==='frm'){b.closest('figure').remove();gEd.dirty=true;return}
  if(sec){if(g==='up')sec.previousElementSibling?.before(sec);if(g==='down')sec.nextElementSibling?.after(sec);if(g==='rm')sec.remove();gEd.dirty=true;return}
  if(!x)return say('고칠 글을 먼저 눌러 주세요',1);
  gEd.dirty=true;
