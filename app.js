@@ -108,7 +108,8 @@ const stName=(e,k)=>({pre:'촬영전',shot:'촬영 완료',give:'촬영본 전�
 // 자동 상태: 촬영·발행은 날짜로, 그 사이는 전달 체크와 피드백으로 정한다. 피드백이 올라온 차수는 전달된 것으로 본다
 function autoSt(e){
  if(D(e.pub)<today)return 'pub';
- const fb=todos().filter(x=>x.ep===e.n),k=BARS.filter(k=>e[k]&&(dv(e,k)||fb.some(x=>x.stage===k))).pop();
+ // 일정에 없는 후반 차수의 피드백은 그 회차의 후반 단계로 친다
+ const pk=BARS.filter(k=>k.startsWith('post')&&e[k]).pop(),fb=todos().filter(x=>x.ep===e.n).map(x=>x.stage.startsWith('post')&&!e[x.stage]?{...x,stage:pk}:x),k=BARS.filter(k=>e[k]&&(dv(e,k)||fb.some(x=>x.stage===k))).pop();
  if(k)return fb.some(x=>x.stage===k&&!x.done_at)?k+'f':k;
  return D(e.shoot)>=today?'pre':D(e.give)>today?'shot':'give'}
 // 직접 고른 상태는 작업이 그보다 더 나아가면 풀리고 다시 자동으로 돌아간다
@@ -436,8 +437,9 @@ if(PAGE==='editor')$('v-home').addEventListener('keydown',e=>{if(e.key==='Enter'
 const FT={todo:'체크할 피드백',text:'글',h:'제목',img:'사진',file:'파일'},BMAX=2000;
 const ft=(x,k=x.kind)=>k==='todo'&&DOCS[x.stage]?'할 일':FT[k];
 const media=x=>x.kind==='img'||x.kind==='file';
-const fname=(e,k)=>DOCS[k]||(k==='short'?'숏폼':LABEL(e,k));
-const fstages=e=>Object.keys(FSTAGE).filter(k=>(k==='short'?e.s.length:e[k])||FB.some(x=>x.ep===e.n&&x.stage===k));
+const fname=(e,k)=>DOCS[k]||FSTAGE[k];
+// 후반은 일정에 한 번만 있는 회차(티징)도 피드백에서는 1·2·3차로 나눈다
+const fstages=e=>Object.keys(FSTAGE).filter(k=>(k==='short'?e.s.length:k.startsWith('post')||e[k])||FB.some(x=>x.ep===e.n&&x.stage===k));
 const blocks=(ep,st)=>FB.filter(x=>x.ep===ep&&x.stage===st).sort((a,b)=>a.pos-b.pos||a.id-b.id);
 const byId=id=>FB.find(x=>x.id===+id);
 const isEp=()=>EP.find(e=>e.n===fbEp);
@@ -446,7 +448,7 @@ const epTabs=e=>epv?[...Object.keys(DOCS),...fstages(e)]:fstages(e);
 // 처음 열 차수: 안 끝난 피드백이 있는 차수, 없으면 가장 최근에 쓴 차수, 그것도 없으면 다음 마감 차수
 function stageOf(e){const l=epTabs(e);if(l.includes(fbSt[e.n]))return fbSt[e.n];if(epv)return 'plan';
  const has=t=>l.filter(k=>t.some(x=>x.ep===e.n&&x.stage===k)).pop();
- return has(todos().filter(x=>!x.done_at))||has(FB.filter(x=>!x.ghost))||(l.includes(nextOf(e))?nextOf(e):l[0])}
+ return has(todos().filter(x=>!x.done_at))||has(FB.filter(x=>!x.ghost))||(n=>n==='post2'&&!e.post1?'post1':l.includes(n)?n:l[0])(nextOf(e))}
 const rich=t=>{const m=/^(\s*[\[(]?\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-~–]\s*\d{1,2}:\d{2}(?::\d{2})?)?[\])]?)([\s\S]*)$/.exec(t);
  const l=s=>s.split(/(https?:\/\/[^\s<>"']+)/).map((v,i)=>i%2?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)).join('');
  return m?`<code>${esc(m[1])}</code>${l(m[2])}`:l(t)};
