@@ -359,8 +359,9 @@ $('vw').onclick=e=>{const b=e.target.closest('button');if(!b)return;closePop();c
 let tab=(location.hash||'').slice(1);if(!NAV.some(x=>x[0]===tab))tab=NAV[0][0];
 let fbEp=null,planSeen=false;
 // 일정에서 연 회차 페이지. 피드백 화면을 같이 쓰고 위에 회차 정보와 기획안·소스가 붙는다
-const epOf=h=>{const n=h.startsWith('#ep-')?decodeURIComponent(h.slice(4)):'';return EP.some(e=>e.n===n)?n:null};
-let epv=null;try{epv=epOf(location.hash)}catch(e){}if(epv)tab='fb';
+// 주소는 #ep-1(1화), #ep-0(티징). 처음에 쓰던 #ep-1화 주소도 열린다
+const epOf=h=>{const m=/^#ep-(\d{1,2})(?!\d)/.exec(h);return m&&EP[+m[1]]?EP[+m[1]].n:h.startsWith('#ep-')?EP[0].n:null};
+let epv=epOf(location.hash);if(epv)tab='fb';
 // 달력을 처음 볼 때 오늘 근처로 옮긴다
 const toNow=()=>{if(planSeen||view!=='cal')return;planSeen=true;if(today>S+3)go(today-3)};
 // 두 페이지 모두 로그인해야 보인다. 대시보드는 PD·PM만
@@ -387,7 +388,7 @@ function draw(){
  ({home:drawMine,fb:drawFb,guide:drawGuide,files:drawFiles,acct:drawAcct,plan:()=>{if(!dr)paintPlan();toNow()}})[tab]();
 }
 function openEp(ep,fb){closeEd();closeMenu();flush();hist=[];redo=[];epv=null;delete fbSt[ep];if(fb)fbSt[ep]=stageOf(EP.find(e=>e.n===ep));epv=ep;tab='fb';
- try{history.pushState(null,'','#ep-'+encodeURIComponent(ep))}catch(e){}draw();scrollTo(0,0)}
+ try{history.pushState(null,'','#ep-'+EP.findIndex(e=>e.n===ep))}catch(e){}draw();scrollTo(0,0)}
 // 뒤로 가기
 addEventListener('popstate',()=>{closeEd();closeMenu();flush();epv=epOf(location.hash);const t=location.hash.slice(1);tab=epv?'fb':NAV.some(x=>x[0]===t)?t:NAV[0][0];draw()});
 function show(t){closeEd();closeMenu();flush();epv=null;tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}draw();scrollTo(0,0)}
