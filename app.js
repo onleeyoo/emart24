@@ -91,7 +91,6 @@ const dcell=(e,k,t)=>canEdit&&dateOf(e,k)?`<button type="button" class="cel" dat
 
 // ───── 타임라인 ─────
 let dr=null,h='';const starts=[],SH=[];
-const shName=o=>(o.n[0]==='티징'?'티징·1·2화':o.n.map(x=>x.replace('화','')).join('·')+'화')+' 촬영'+(o.est?' (예상)':'');
 function drawGantt(){h='';
 const put=(cls,r,a,b,t='',at='')=>h+=`<div class="${cls}" ${at} style="grid-row:${r};grid-column:${col(a)}/${col(b)+1}">${t}</div>`;
 SH.length=0;EP.forEach((e,i)=>{const l=SH[SH.length-1];if(l&&l.b0===BASE[i].shoot){l.b=i;if(i)l.n.push(e.n)}else SH.push({b0:BASE[i].shoot,d:e.shoot,est:e.est,a:i,b:i,n:[e.n]})});
@@ -138,13 +137,6 @@ const box=document.querySelector('.gantt'), go=n=>{const w=$('g').querySelector(
 $('jump').innerHTML=starts.filter(x=>x[0]<D('2027-05-01')).map(([n,m])=>`<button type="button" data-n="${n}">${m}월</button>`).join('');
 $('jump').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};
 const td=(e,k,n='없음')=>{const s=dateOf(e,k);return s?`<td class="${canEdit?'ec':''}">${dcell(e,k,full(s)+(k==='shoot'&&e.est?' 예상':''))}</td>`:'<td class="none">'+n+'</td>'};
-// 모든 일정을 날짜순으로. ep·k가 있으면 담당자를 찾을 수 있다
-function events(){
- const ev=SH.map(o=>({d:o.d,t:shName(o),p:1}));
- EP.forEach((e,i)=>{Object.entries(STAGE).forEach(([k,t])=>e[k]&&ev.push({d:e[k],t:e.n+' '+t,i,ep:e.n,k}));
-  ev.push({d:e.pub,t:e.n+' 발행',i,p:1,ep:e.n});e.s.forEach((s,k)=>ev.push({d:s,t:`${e.n} 숏폼 ${k+1} 발행`,i,p:1,ep:e.n}));});
- return ev.sort((a,b)=>D(a.d)-D(b.d));
-}
 function drawLists(){
  $('tb').innerHTML=EP.map((e,i)=>`<tr><th><i class="tag c${i%3}"></i>${e.n}</th>${ROLES.map(x=>`<td class="pc">${pick(e,x[0])}</td>`).join('')}${td(e,'shoot')}${['give','cut1','cut2','post1','post2','post3','clip','thumb','sdraft','pub'].map(k=>td(e,k,['give','post3','clip','sdraft'].includes(k)?'-':'없음')).join('')}${td(e,'s0')}${td(e,'s1')}</tr>`).join('');
 }
@@ -358,8 +350,6 @@ const mustBox=()=>`<div class="callout red"><b>광고주가 특히 보는 것</b
 
 // ───── 대시보드: 현황 ─────
 function drawDash(){
- const ev=events(),week=ev.filter(x=>D(x.d)>=today&&D(x.d)<today+7);
- const whoFor=x=>x.ep&&x.k&&DSTAGE.includes(x.k)?(A[x.ep]||{})[roleOf(x.k)]:x.ep&&x.p?(A[x.ep]||{}).master:'';
  $('v-home').innerHTML=`<h1>이마트24 시즌2 현황</h1>
  <h2>회차별 현황</h2>
  <div class="scroll"><table class="nt nw"><thead><tr><th>회차</th>${th('who','컷')}${th('who','후반')}${th('date','지금 단계')}${th('check','전달')}${th('fb','피드백')}${th('date','발행')}</tr></thead><tbody>
@@ -373,11 +363,7 @@ function drawDash(){
   <td class="ec"><button type="button" class="cel" data-ed="dv" data-ep="${e.n}" aria-haspopup="dialog" aria-expanded="false"><span class="dots" role="img" aria-label="전달 ${st.filter(k=>dv(e,k)).length}/${st.length}">${st.map(k=>`<i class="${dv(e,k)?'done':D(e[k])<today?'late':k===n?'cur':''}" title="${LABEL(e,k)} ${md(e[k])}${dv(e,k)?' 전달 완료':''}"></i>`).join('')}</span></button></td>
   <td class="ec"><button type="button" class="cel go" data-go="fb" data-ep="${e.n}">${fb.length?(op?`<b>${op}</b>건 남음 <span class="dim">/ ${fb.length}</span>`:`<span class="ok">${fb.length}건 모두 반영</span>`):'<span class="dim">없음</span>'}</button></td><td class="ec">${dcell(e,'pub',full(e.pub))}</td></tr>`}).join('')}
  </tbody></table></div>
- <div class="keyline"><span><span class="dots"><i class="done"></i></span>전달 완료</span><span><span class="dots"><i class="cur"></i></span>다음 마감</span><span><span class="dots"><i class="late"></i></span>마감 지남</span></div>
- <h2>앞으로 7일</h2>
- ${week.length?`<div>${week.map(x=>`<div class="ev"><span>${full(x.d)}</span><span>${x.t} ${whoFor(x)?ptag(whoFor(x)):''}</span><em>${dd(x.d)}</em></div>`).join('')}</div>`:`<p class="empty">없음</p>`}
- <h2>놓치면 안 되는 것</h2>${mustBox()}
- <div class="callout"><b>시즌2 디자인 방향 (광고주 확인)</b><ul>${G.concept.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+ <div class="keyline"><span><span class="dots"><i class="done"></i></span>전달 완료</span><span><span class="dots"><i class="cur"></i></span>다음 마감</span><span><span class="dots"><i class="late"></i></span>마감 지남</span></div>`;
 }
 
 // ───── 편집자: 내 작업 ─────

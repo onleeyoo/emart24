@@ -80,8 +80,6 @@ input[type=checkbox]{width:16px;height:16px;margin:4px 0 0;flex:none;accent-colo
 .dots i{width:14px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 1.5px #37352f40}
 .dots i.done{background:#37352f;box-shadow:none}.dots i.late{background:var(--red);box-shadow:none}.dots i.cur{box-shadow:inset 0 0 0 2px #37352f}
 .keyline{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin:8px 0 0}.keyline .dots{margin-right:4px}
-.ev{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
-.ev:first-child{border-top:1px solid var(--line)}.ev span:first-child{color:var(--sub);font-size:14px}.ev em{font-style:normal;font-size:13px;color:var(--mute)}
 /* 내 작업 */
 .job{border:1px solid var(--line);border-radius:8px;margin:12px 0;overflow:hidden}
 .job>header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--soft);flex-wrap:wrap}
@@ -172,7 +170,6 @@ main{padding:24px 16px 64px}
 h1{font-size:26px}h2{margin-top:32px}
 .form .cols,.form .cols.two{grid-template-columns:1fr}
 .st{grid-template-columns:1fr auto auto;gap:6px 10px}.st .act{grid-column:1/-1;justify-content:flex-start}
-.ev{grid-template-columns:84px 1fr}.ev em{grid-column:2}
 .bartop{flex-wrap:wrap}.bartop span{flex:1 0 100%}.bartop span button{flex:1;padding:0}.bartop button{height:44px}
 .side,.corner{padding-left:8px;border-right:1px solid var(--line)}.side div{display:block;height:auto;padding-left:8px}.side strong{display:block;font-size:15px;line-height:18px}.side span{display:block;font-size:12px;line-height:16px;white-space:nowrap}.side em{display:none}
 .picks{position:static;z-index:3;gap:2px}
