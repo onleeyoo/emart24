@@ -197,3 +197,14 @@ td.pc:has(button.pk){cursor:pointer}td.pc:has(button.pk):hover{box-shadow:inset 
 .pop .cal button[aria-current]{background:#2383e2;color:#fff;font-weight:600}.ed2 button:disabled{opacity:.3;cursor:default;background:none}
 .dvl{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 6px;border-radius:6px;cursor:pointer;font-size:14px}.dvl:hover{background:var(--off)}.pop .dvl input{width:16px;height:16px;margin:0;padding:0}.dvl em{margin-left:auto;font-style:normal;font-size:13px;color:var(--mute)}
 @media(max-width:900px){.dvl,.pop .cal button{min-height:40px}}
+/* 편집 가이드 고치기 */
+.gtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.gbar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:4px;background:#fff;border-bottom:1px solid var(--line);padding:8px 0;margin-bottom:12px}.gbar .sp{margin-left:auto}
+.gurl{height:28px;width:220px;font:400 14px/1 inherit;font-family:inherit;border:1px solid #37352f33;border-radius:6px;padding:0 8px}
+.ge{border-radius:6px;padding:4px 8px;min-height:36px;overflow-wrap:anywhere;background:#fff;box-shadow:inset 0 0 0 1px #37352f29}.ge:focus{outline:0;box-shadow:inset 0 0 0 2px #2383e2}
+.ge>h3:first-child{margin-top:4px}
+.callout .ge>b:first-child{display:inline;margin:0}
+.ge ul.ck>li{position:relative;padding:4px 4px 4px 30px}.ge ul.ck>li:before{content:"";position:absolute;left:4px;top:8px;width:14px;height:14px;border:1.5px solid #37352f66;border-radius:3px}
+.gsec{margin:0 0 20px}.gsh{display:flex;align-items:center;gap:2px;margin-bottom:6px}
+.gsh input{flex:1;min-width:0;font-family:inherit;font-size:15px;font-weight:600;line-height:1.5;color:var(--ink);background:#fff;border:1px solid #37352f29;border-radius:6px;padding:5px 8px}
+@media(max-width:900px){.gbar{top:44px}}

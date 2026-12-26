@@ -2,7 +2,10 @@
 (()=>{
 const PAGE=document.body.dataset.page==='editor'?'editor':'dash';
 const $=i=>document.getElementById(i);
-const G=window.GUIDE;
+// 편집 가이드. 내용은 서버(emart24_guide)에 있고 로그인하면 받아온다. 고치는 건 편집 가이드 화면에서 한다
+let G={rev:0,must:[],concept:[],sections:[]};
+// 누구에게나 같은 기본 자료. 회차별 자료는 대시보드에서 추가합니다
+const FILES=[{label:'바른한글 맞춤법 검사기',url:'https://nara-speller.co.kr/speller/'}];
 
 // ───── 일정 데이터 ─────
 // 일정이 바뀌면 여기 날짜만 고치면 타임라인·카드·표가 함께 바뀝니다
@@ -154,7 +157,7 @@ let sayT;const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(ba
 async function call(a,body={}){
  const r=await fetch(API+'/functions/v1/emart24',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a,t:tok,...body})});
  const j=await r.json().catch(()=>({}));if(r.ok)return j;
- throw Object.assign(Error(r.status===401&&a!=='login'?'auth':'save'),{text:j.error});
+ throw Object.assign(Error(r.status===401&&a!=='login'?'auth':'save'),{text:j.error,status:r.status});
 }
 const redraw=()=>{const sx=box.scrollLeft;drawGantt();drawLists();box.scrollLeft=sx;draw()};
 const fail=e=>{if(e.message==='auth'){logout('로그인이 풀렸어요. 다시 로그인해 주세요')}else say(e.text||'저장하지 못했어요. 잠시 후 다시 해 주세요',1)};
@@ -164,8 +167,8 @@ function setData(d){FB=d.feedback||[];LK=d.links||[];DV={};(d.deliver||[]).forEa
 // 저장된 담당자와 날짜. 막대를 끌거나 담당자를 고르는 중이면 건드리지 않는다
 function setPlan(p){if(!p||dr||!pop.hidden||!ed.hidden)return;
  A={};p.assign.forEach(x=>(A[x.ep]=A[x.ep]||{})[x.role]=x.name);X={};p.dates.forEach(x=>(X[x.ep]=X[x.ep]||{})[x.stage]={s:x.s,d:x.d});applyDates();redraw()}
-const enter=j=>{checking=false;me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;setPlan(j.plan);setEdit(me.dates&&PAGE==='dash');draw()};
-function logout(t){keep(null);me=null;people=null;FB=[];LK=[];DV={};AC=[];loaded=false;A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
+const enter=j=>{checking=false;me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;if(!mgr())gEd=null;setGuide(j.guide);setPlan(j.plan);setEdit(me.dates&&PAGE==='dash');draw()};
+function logout(t){keep(null);me=null;people=null;FB=[];LK=[];DV={};AC=[];loaded=false;setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
 async function session(){
  if(!tok)return false;
  try{enter(await call('me'));return true}
@@ -346,7 +349,7 @@ const stagesOf=e=>DSTAGE.filter(k=>e[k]);
 const dv=(e,k)=>DV[e.n+'|'+k];
 const lateOf=e=>stagesOf(e).filter(k=>D(e[k])<today&&!dv(e,k));
 const nextOf=e=>stagesOf(e).find(k=>D(e[k])>=today&&!dv(e,k));
-const mustBox=()=>`<div class="callout red"><b>광고주가 특히 보는 것</b><ul>${G.must.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+const mustBox=()=>!G.must.length?'':`<div class="callout red"><b>광고주가 특히 보는 것</b><ul>${G.must.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
 
 // ───── 대시보드: 현황 ─────
 function drawDash(){
@@ -427,14 +430,104 @@ $('v-fb').addEventListener('submit',async e=>{e.preventDefault();const fm=e.targ
  if(await act('fb_add',{ep,stage:fm.stage.value,src:fm.src.value,items},`${ep} 피드백 ${items.length}건 올렸어요`)){fbForm=false;fbEp=ep;drawFb()}});
 
 // ───── 편집 가이드 ─────
-let guideDrawn=false;
-function drawGuide(){
- if(guideDrawn)return;guideDrawn=true;
- $('v-guide').innerHTML=`<h1>편집 가이드</h1>
- ${mustBox()}
- <div class="callout"><b>시즌2 컨셉</b><ul>${G.concept.map(x=>`<li>${x}</li>`).join('')}</ul></div>
- <h2>가이드</h2>${G.sections.map(s=>`<details class="tg2"${s.open?' open':''}><summary>${s.t}</summary><div>${s.h}</div></details>`).join('')}`;
+// 허용한 태그만 남긴다. 저장할 때, 받아올 때, 붙여넣을 때 모두 거친다
+const TAGS='P H3 UL OL LI B A BR TABLE THEAD TBODY TR TH TD'.split(' '),CLS=['bl','ck','nt','star','dim','small'];
+function cleanHtml(html){
+ const src=new DOMParser().parseFromString(String(html??''),'text/html').body,out=document.createElement('div');
+ const walk=(from,to)=>from.childNodes.forEach(n=>{
+  if(n.nodeType===3)return void to.append(n.data.replace(/\u00a0/g,' '));
+  if(n.nodeType!==1||/^(SCRIPT|STYLE|TEMPLATE|IFRAME|OBJECT|SVG|MATH|NOSCRIPT|TITLE|TEXTAREA|SELECT)$/i.test(n.tagName))return;
+  let t={STRONG:'B',DIV:'P',H1:'H3',H2:'H3',H4:'H3'}[n.tagName]||n.tagName;
+  // 문단 안에 목록이나 문단이 들어 있으면 겉 문단은 벗긴다. 칸과 목록 안의 문단도 벗긴다
+  if(t==='P'&&(n.querySelector('p,div,ul,ol,table,h1,h2,h3,h4')||to.closest('li,td,th,p,h3')))t='';
+  if(t==='B'&&/^(normal|400)$/.test(n.style.fontWeight))t='';
+  if(!TAGS.includes(t)){walk(n,to);return}
+  const e=document.createElement(t);
+  n.classList.forEach(c=>CLS.includes(c)&&e.classList.add(c));
+  if((t==='UL'||t==='OL')&&!e.classList.contains('ck'))e.className='bl';
+  if(t==='TABLE')e.className='nt';
+  if(t==='A'){const u=n.getAttribute('href')||'';if(!/^https?:\/\/\S+$/i.test(u)){walk(n,to);return}e.href=u;e.target='_blank';e.rel='noopener'}
+  walk(n,e);if(t!=='BR'&&!/^T[HD]$/.test(t)&&!e.textContent.trim())return;to.append(e)});
+ walk(src,out);return out.innerHTML.trim();
 }
+// 서버에서 받은 가이드. 고치는 중인 화면은 건드리지 않는다
+let gEd=null,gRev=null;
+function setGuide(g){const l=a=>(a||[]).map(cleanHtml);g=g||{rev:0};
+ G={rev:g.rev,must:l(g.must),concept:l(g.concept),sections:(g.sections||[]).map(s=>({t:s.t,open:!!s.open,h:cleanHtml(s.h)}))}}
+// 체크 목록은 보는 화면에서만 체크박스를 붙인다
+function withChecks(h){const d=document.createElement('div');d.innerHTML=h;
+ d.querySelectorAll('ul.ck>li').forEach(li=>{const w=document.createElement('label'),i=document.createElement('input'),sp=document.createElement('span');i.type='checkbox';sp.append(...li.childNodes);w.append(i,sp);li.append(w)});return d.innerHTML}
+const lis=a=>`<ul class="bl">${(a.length?a:['<br>']).map(x=>`<li>${x}</li>`).join('')}</ul>`;
+const secEd=s=>`<div class="gsec" data-open="${s.open?1:''}"><div class="gsh"><input value="${esc(s.t)}" maxlength="100" placeholder="제목" aria-label="제목"><button type="button" class="btn sm txt" data-g="up" aria-label="위로">↑</button><button type="button" class="btn sm txt" data-g="down" aria-label="아래로">↓</button><button type="button" class="btn sm txt warn" data-g="rm">지우기</button></div><div class="ge" contenteditable="true" role="textbox" aria-multiline="true" aria-label="내용">${s.h||'<p><br></p>'}</div></div>`;
+function drawGuide(){
+ if(gEd||gRev===G.rev+'|'+mgr())return;gRev=G.rev+'|'+mgr();
+ $('v-guide').innerHTML=`<div class="gtop"><h1>편집 가이드</h1>${mgr()&&G.rev?'<button type="button" class="btn" data-g="edit">수정</button>':''}</div>
+ ${mustBox()}
+ ${G.concept.length?`<div class="callout"><b>시즌2 컨셉</b><ul>${G.concept.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
+ <h2>가이드</h2>${G.sections.map(s=>`<details class="tg2"${s.open?' open':''}><summary>${esc(s.t)}</summary><div>${withChecks(s.h)}</div></details>`).join('')}`;
+}
+function editGuide(){
+ gEd={rev:G.rev,dirty:false};gRev=null;
+ const tb=[['b','굵게'],['h','소제목'],['ul','글머리'],['ck','체크'],['a','링크'],['row','표 줄 추가'],['rdel','표 줄 삭제']];
+ $('v-guide').innerHTML=`<div class="gtop"><h1>편집 가이드</h1></div>
+ <div class="gbar" role="toolbar" aria-label="편집 도구">${tb.map(([k,t])=>`<button type="button" class="btn sm txt" data-g="${k}">${t}</button>`).join('')}<span class="sp"></span><button type="button" class="btn sm" data-g="cancel">취소</button><button type="button" class="btn sm pri" data-g="save">저장</button></div>
+ <div class="callout red"><b>광고주가 특히 보는 것</b><div class="ge" contenteditable="true" role="textbox" aria-multiline="true" aria-label="광고주가 특히 보는 것" id="gmust">${lis(G.must)}</div></div>
+ <div class="callout"><b>시즌2 컨셉</b><div class="ge" contenteditable="true" role="textbox" aria-multiline="true" aria-label="시즌2 컨셉" id="gcon">${lis(G.concept)}</div></div>
+ <h2>가이드</h2><div id="gsecs">${G.sections.map(secEd).join('')}</div><button type="button" class="btn" data-g="add">+ 항목 추가</button>`;
+ try{document.execCommand('defaultParagraphSeparator',false,'p')}catch(e){}
+ scrollTo(0,0);
+}
+// 목록 칸: 목록에서 빠져나온 문단도 한 줄로 친다
+function lines(el){const d=document.createElement('div'),r=[];d.innerHTML=cleanHtml(el.innerHTML);let run='';
+ const flush=()=>{if(run.trim())r.push(run.trim());run=''};
+ d.childNodes.forEach(n=>{const t=n.nodeName;if(t==='UL'||t==='OL'){flush();[...n.children].forEach(li=>li.textContent.trim()&&r.push(li.innerHTML.trim()))}
+  else if(t==='P'||t==='H3'){flush();r.push(n.innerHTML.trim())}else if(t==='BR')flush();else if(t==='TABLE'){flush();n.querySelectorAll('tr').forEach(x=>{const v=[...x.cells].map(c=>c.innerHTML).join(' ').trim();if(v)r.push(v)})}else run+=n.outerHTML??esc(n.data)});
+ flush();return r}
+const caret=()=>{const s=getSelection(),n=s.rangeCount?s.anchorNode:null,e=n&&(n.nodeType===1?n:n.parentElement);return e&&e.closest('#v-guide .ge')?e:null};
+async function saveGuide(b){
+ const secs=[...$('gsecs').children].map(x=>({t:x.querySelector('input').value.trim(),open:!!x.dataset.open,h:cleanHtml(x.querySelector('.ge').innerHTML)})).filter(s=>s.t||s.h);
+ const no=secs.findIndex(s=>!s.t);if(no>=0){say('제목이 비어 있어요',1);[...$('gsecs').querySelectorAll('input')].find(i=>!i.value.trim())?.focus();return}
+ const ge=$('v-guide').querySelectorAll('.ge,.gsh input');
+ const lock=on=>{b.disabled=on;ge.forEach(x=>x.matches('input')?x.disabled=on:x.contentEditable=String(!on))};
+ lock(true);say('저장 중');
+ try{const j=await call('guide_save',{rev:gEd.rev,must:lines($('gmust')),concept:lines($('gcon')),sections:secs});gEd=null;setGuide(j.guide);draw();say('저장했어요')}
+ catch(e){lock(false);fail(e);if(e.status===409)session()}// 취소하면 새로 저장된 내용이 보이게 받아 둔다
+}
+$('v-guide').addEventListener('mousedown',e=>{if(e.target.closest('.gbar button'))e.preventDefault()});// 누를 때 글자 선택이 풀리지 않게
+$('v-guide').addEventListener('input',()=>{if(gEd)gEd.dirty=true});
+$('v-guide').addEventListener('paste',e=>{if(!e.target.closest('.ge'))return;e.preventDefault();
+ const h=e.clipboardData.getData('text/html'),t=e.clipboardData.getData('text/plain'),c=h&&cleanHtml(h);
+ c?document.execCommand('insertHTML',false,c):document.execCommand('insertText',false,t)});
+$('v-guide').addEventListener('drop',e=>{if(e.target.closest('.ge'))e.preventDefault()});
+$('v-guide').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b){if(gEd&&e.target.closest('.ge a'))e.preventDefault();return}
+ const g=b.dataset.g,sec=b.closest('.gsec'),x=caret(),cmd=(c,v)=>document.execCommand(c,false,v);
+ if(g==='edit')return editGuide();
+ if(!gEd)return;
+ if(g==='save')return saveGuide(b);
+ if(g==='cancel'){if(gEd.dirty&&!b.dataset.arm){b.dataset.arm=1;b.textContent='정말 취소';setTimeout(()=>{delete b.dataset.arm;b.textContent='취소'},4000);return}gEd=null;return drawGuide()}
+ if(g==='add'){$('gsecs').insertAdjacentHTML('beforeend',secEd({t:'',h:''}));$('gsecs').lastElementChild.querySelector('input').focus();gEd.dirty=true;return}
+ if(sec){if(g==='up')sec.previousElementSibling?.before(sec);if(g==='down')sec.nextElementSibling?.after(sec);if(g==='rm')sec.remove();gEd.dirty=true;return}
+ if(!x)return say('고칠 글을 먼저 눌러 주세요',1);
+ gEd.dirty=true;
+ if(g==='b')cmd('bold');
+ if(g==='h')cmd('formatBlock',x.closest('h3')?'p':'h3');
+ if(g==='ul'||g==='ck'){const u=x.closest('ul');
+  if(u&&u.classList.contains('ck')!==(g==='ck'))u.className=g==='ck'?'ck':'bl';
+  else{cmd('insertUnorderedList');const n=caret()?.closest('ul');if(n)n.className=g==='ck'?'ck':'bl'}}
+ if(g==='a'){const a=x.closest('a');if(a){a.replaceWith(...a.childNodes);return}
+  const s=getSelection();if(s.isCollapsed)return say('링크 걸 글자를 먼저 선택해 주세요',1);
+  if(b.parentElement.querySelector('.gurl'))return;
+  const r=s.getRangeAt(0).cloneRange(),i=document.createElement('input');i.className='gurl';i.placeholder='https:// 주소 쓰고 Enter';i.setAttribute('aria-label','링크 주소');b.after(i);i.focus();
+  const back=()=>{i.onblur=null;i.remove();s.removeAllRanges();s.addRange(r)};
+  i.onblur=()=>i.remove();
+  i.onkeydown=ev=>{if(ev.isComposing)return;if(ev.key==='Escape')back();if(ev.key!=='Enter')return;ev.preventDefault();const u=i.value.trim();if(!/^https?:\/\/\S+$/i.test(u))return say('http로 시작하는 주소를 넣어 주세요',1);back();r.startContainer.parentElement.closest('.ge')?.focus({preventScroll:true});s.removeAllRanges();s.addRange(r);cmd('createLink',u)}}
+ if(g==='row'||g==='rdel'){const tr=x.closest('tr');if(!tr)return say('표 안을 먼저 눌러 주세요',1);
+  if(g==='rdel'){const t=tr.closest('table');tr.remove();if(!t.rows.length)t.remove();return}
+  const n=tr.cloneNode(true);[...n.cells].forEach(c=>c.innerHTML='<br>');tr.after(n);getSelection().collapse(n.cells[0],0)}
+});
+// 표 칸에서 Enter는 줄바꿈
+$('v-guide').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!e.shiftKey&&caret()?.closest('td,th')&&e.target.closest('.ge')){e.preventDefault();document.execCommand('insertLineBreak')}});
+addEventListener('beforeunload',e=>{if(gEd&&gEd.dirty)e.preventDefault()});
 
 // ───── 자료 ─────
 function drawFiles(){
@@ -444,7 +537,7 @@ function drawFiles(){
  ${mgr()?`<form class="form" id="lkf"><div class="cols two"><label class="field">어디에<select name="ep"><option>공통</option>${EP.map(e=>`<option>${e.n}</option>`).join('')}</select></label>
   <label class="field">이름<input name="label" required maxlength="60" placeholder="예: 3화 기획안, 디자인 소스 폴더"></label></div>
   <label class="field">주소<input name="url" required type="url" placeholder="https://"></label><div class="row"><button class="btn pri">링크 추가</button></div></form>`:''}
- <h2>공통</h2><div>${[...com,...G.files].map(row).join('')}</div>
+ <h2>공통</h2><div>${[...com,...FILES].map(row).join('')}</div>
  <h2>회차별</h2>${by.length?by.map(([n,l])=>`<h3>${n}</h3><div>${l.map(row).join('')}</div>`).join(''):'<p class="empty">아직 올라온 회차 자료가 없어요.</p>'}`;
 }
 $('v-files').addEventListener('submit',async e=>{e.preventDefault();const fm=e.target;if(await act('link_add',{ep:fm.ep.value,label:fm.label.value.trim(),url:fm.url.value.trim()},'링크를 추가했어요'))drawFiles()});
