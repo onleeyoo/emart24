@@ -60,7 +60,8 @@ const IC={who:'<circle cx="8" cy="5" r="2.75"/><path d="M2.75 13.5c.5-2.75 2.5-4
 const th=(k,t)=>`<th><span class="hd"><svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>${t}</span></th>`;
 const NAV=PAGE==='dash'?[['home','현황'],['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료'],['acct','계정']]
  :[['home','내 작업'],['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료']];
-$('nav').innerHTML=NAV.map(([k,t])=>`<button type="button" data-v="${k}">${t}<i></i></button>`).join('');
+// 계정 화면은 메뉴에 없고 /dashboard/#acct 주소로만 연다
+$('nav').innerHTML=NAV.filter(([k])=>k!=='acct').map(([k,t])=>`<button type="button" data-v="${k}">${t}<i></i></button>`).join('');
 $('main').innerHTML=`<section id="gate" class="gate" hidden></section>
 ${NAV.map(([k])=>`<section id="v-${k}" class="view${k==='plan'?' wide':''}" hidden></section>`).join('')}
 <p class="msg" id="msg" role="status"></p>
@@ -330,7 +331,7 @@ function draw(){
  closePop();if(ec&&!ec.busy)closeEd();
  const g=gate();
  document.querySelectorAll('#nav button').forEach(b=>{b.setAttribute('aria-current',b.dataset.v===tab?'page':'false');
-  b.hidden=!me||(b.dataset.v==='acct'&&!mgr());
+  b.hidden=!me;
   if(b.dataset.v==='fb'){const n=me?openFb().length:0;b.querySelector('i').textContent=n||''}});
  NAV.forEach(([k])=>$('v-'+k).hidden=!!g||k!==tab);
  $('gate').hidden=!g||checking;
