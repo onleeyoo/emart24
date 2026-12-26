@@ -482,9 +482,9 @@ async function sendCm(){if(!cm||cm.busy)return;const o=cm,t=o.t.trim();if(!t){cm
  try{await flush();CM=(await call('fb_cmt',{id:o.id,body:t})).comments;if(cm===o)cm=null;say('코멘트를 남겼어요')}catch(e){o.busy=false;fail(e)}
  if(tab==='fb'&&me)drawFb()}
 const fdLink=(ep,t='드라이브 폴더 열기')=>FD[ep]?`<a href="${esc(FD[ep])}" target="_blank" rel="noopener">${t}</a>`:'';
-// 회차 페이지 위쪽: 일정표와 같은 칸을 그대로 쓴다
+// 회차 페이지와 피드백 화면 위쪽: 일정표와 같은 칸을 그대로 쓴다
 function epHead(e){const row=(k,t,v)=>`<div><dt><svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>${t}</dt><dd>${v}</dd></div>`,d=k=>dcell(e,k,full(dateOf(e,k))+(k==='shoot'&&e.est?' 예상':''));
- return `<a class="back" href="#plan" data-back>‹ ${PLAN}</a><h1>${e.n}</h1><dl class="prop">${row('st','상태',stBtn(e,'gst'))}${ROLES.map(([k,t])=>row('who',t,pick(e,k))).join('')}${row('date','촬영',d('shoot'))}${row('date','발행',d('pub'))}${FD[e.n]?row('dir','드라이브',fdLink(e.n,'폴더 열기')):''}</dl>`}
+ return `${epv?`<a class="back" href="#plan" data-back>‹ ${PLAN}</a>`:''}<h1>${e.n}</h1><dl class="prop">${row('st','상태',stBtn(e,'gst'))}${ROLES.map(([k,t])=>row('who',t,pick(e,k))).join('')}${row('date','촬영',d('shoot'))}${row('date','발행',d('pub'))}${FD[e.n]?row('dir','드라이브',fdLink(e.n,'폴더 열기')):''}</dl>`}
 const epLinks=e=>LK.filter(x=>x.ep===e.n).map(x=>`<div class="lk"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a></div>`).join('');
 function drawFb(){
  const m=mineEps(),hasMine=!mgr()&&m.length;
@@ -498,11 +498,11 @@ function drawFb(){
  const head=(g,k)=>ptag((A[g.n]||{})[roleOf(k)]);
  let body='';
  if(e)body=`<div class="tabs" role="group" aria-label="차수 고르기">${epTabs(e).map((k,i)=>`${i===2?'<span>피드백</span>':''}<button type="button" data-s="${k}" aria-pressed="${k===st}" class="${wrote(e.n,k)?'has':''}">${fname(e,k)}</button>`).join('')}</div>
-  ${epv?'':`<h1 class="pt">${e.n} ${fname(e,st)}</h1><div class="pm">${DOCS[st]?'':head(e,st)}${fdLink(e.n)}</div>`}${st==='src'?epLinks(e):''}
+  ${st==='src'?epLinks(e):''}
   ${w?`<div id="pg"></div><div id="pend"></div>`:view1(blocks(e.n,st))||(st==='src'&&LK.some(x=>x.ep===e.n)?'':`<p class="empty">아직 올라온 ${DOCS[st]||'피드백'}${st==='src'?'가':'이'} 없어요.</p>`)}`;
  else{const gs=[];EP.forEach(g=>{if(!m.includes(g.n))return;fstages(g).forEach(k=>{const h=view1(blocks(g.n,k));if(h)gs.push(`<section class="fbg"><h2><button type="button" data-f="${g.n}" data-s="${k}">${g.n} ${fname(g,k)}</button>${head(g,k)}${fdLink(g.n)}</h2>${h}</section>`)})});
   body=gs.join('')||`<p class="empty">맡은 회차에 올라온 피드백이 아직 없어요.</p>`}
- $('v-fb').innerHTML=epv?epHead(e)+body:`<div class="pills" role="group" aria-label="회차 고르기">${hasMine?`<button type="button" data-f="mine" aria-pressed="${fbEp==='mine'}">내 회차</button>`:''}${EP.map(g=>`<button type="button" data-f="${g.n}" aria-pressed="${fbEp===g.n}">${g.n}</button>`).join('')}</div>${body}`;
+ $('v-fb').innerHTML=(epv?'':`<div class="pills" role="group" aria-label="회차 고르기">${hasMine?`<button type="button" data-f="mine" aria-pressed="${fbEp==='mine'}">내 회차</button>`:''}${EP.map(g=>`<button type="button" data-f="${g.n}" aria-pressed="${fbEp===g.n}">${g.n}</button>`).join('')}</div>`)+(e?epHead(e):'')+body;
  if(P)paint();
 }
 // 쓰는 동안 내용이 있는 차수 표시만 고친다
