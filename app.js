@@ -316,8 +316,10 @@ function drawDash(){
  <h2>회차별 현황</h2>
  <div class="scroll"><table class="nt nw"><thead><tr><th>회차</th><th>컷</th><th>후반</th><th>지금 단계</th><th>전달</th><th>피드백</th><th>발행</th></tr></thead><tbody>
  ${EP.map((e,i)=>{const l=lateOf(e),n=nextOf(e),fb=FB.filter(x=>x.ep===e.n),op=fb.filter(x=>!x.done_at).length,st=stagesOf(e);
-  const now=D(e.pub)<today?'<span class="dim">발행 완료</span>':l.length?`<span class="bad">${LABEL(e,l[0])} 늦음 (${md(e[l[0]])})</span>`:n?`${LABEL(e,n)} ${full(e[n])} <span class="dim">${dd(e[n])}</span>`:'<span class="dim">전달 끝, 발행 대기</span>';
-  return `<tr class="row" data-go="fb" data-ep="${e.n}"><th><i class="tag c${i%3}"></i>${e.n}</th><td>${ptag((A[e.n]||{}).cut)}</td><td>${ptag((A[e.n]||{}).post)}</td><td>${now}</td>
+  // 촬영 전이거나 종편(후반 마지막 차수)이 올라간 회차는 미색으로 깐다
+  const pre=D(e.shoot)>=today,fin=D(e.pub)<today||!!dv(e,st.filter(k=>k.startsWith('post')).pop());
+  const now=pre?'촬영전':D(e.pub)<today?'<span class="dim">발행 완료</span>':l.length?`<span class="bad">${LABEL(e,l[0])} 늦음 (${md(e[l[0]])})</span>`:n?`${LABEL(e,n)} ${full(e[n])} <span class="dim">${dd(e[n])}</span>`:'<span class="dim">전달 끝, 발행 대기</span>';
+  return `<tr class="row${pre||fin?' ivory':''}" data-go="fb" data-ep="${e.n}"><th><i class="tag c${i%3}"></i>${e.n}</th><td>${ptag((A[e.n]||{}).cut)}</td><td>${ptag((A[e.n]||{}).post)}</td><td>${now}</td>
   <td><span class="dots" aria-label="전달 ${st.filter(k=>dv(e,k)).length}/${st.length}">${st.map(k=>`<i class="${dv(e,k)?'done':D(e[k])<today?'late':k===n?'cur':''}" title="${LABEL(e,k)} ${md(e[k])}${dv(e,k)?' 전달 완료':''}"></i>`).join('')}</span></td>
   <td>${fb.length?(op?`<b>${op}</b>건 남음 <span class="dim">/ ${fb.length}</span>`:`<span class="ok">${fb.length}건 모두 반영</span>`):'<span class="dim">없음</span>'}</td><td>${full(e.pub)}</td></tr>`}).join('')}
  </tbody></table></div>

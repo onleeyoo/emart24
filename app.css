@@ -46,7 +46,8 @@ details.tg2>div{padding:0 4px 14px 26px}
 .nt th,.nt td{border:1px solid var(--line);padding:8px 12px;text-align:left;font-weight:400;vertical-align:top;white-space:normal}
 .nt thead th{background:var(--soft);color:var(--sub);font-size:13px;white-space:nowrap}
 .nt tbody th{font-weight:600;white-space:nowrap}
-.nt tr.row{cursor:pointer}.nt tr.row:hover td,.nt tr.row:hover th{background:#37352f08}
+.nt tr.ivory td,.nt tr.ivory th{background:#fdf9ec}
+.nt tr.row{cursor:pointer}.nt tr.row:hover td,.nt tr.row:hover th{background:#37352f08}.nt tr.row.ivory:hover td,.nt tr.row.ivory:hover th{background:#faf3dd}
 .scroll{overflow-x:auto;overscroll-behavior-x:contain}
 .ck{list-style:none;margin:4px 0;padding:0}.ck li{margin:2px 0}
 .ck label{display:flex;gap:10px;align-items:flex-start;padding:4px;border-radius:6px;cursor:pointer}.ck label:hover{background:#37352f0a}
