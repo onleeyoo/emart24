@@ -411,7 +411,7 @@ document.addEventListener('click',e=>{
 // ───── 공통 계산 ─────
 const mineEps=()=>me?EP.filter(e=>ROLES.some(([k])=>(A[e.n]||{})[k]===me.name)).map(e=>e.n):[];
 const openFb=()=>{const m=mgr()?null:mineEps();return todos().filter(x=>!x.done_at&&(!m||m.includes(x.ep)))};
-const mustBox=()=>!G.must.length?'':`<div class="callout red"><b>광고주가 특히 보는 것</b><ul>${G.must.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+const mustBox=()=>!G.must.length?'':`<div class="callout red"><b>편집할 때 꼭 신경 써야 하는 것</b><ul>${G.must.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
 
 // ───── 편집자: 내 작업 ─────
 let dvOpen=null;
@@ -824,7 +824,7 @@ function editGuide(){
  const tb=[['b','굵게'],['h','소제목'],['ul','글머리'],['ck','체크'],['a','링크'],['row','표 줄 추가'],['rdel','표 줄 삭제']];
  $('v-guide').innerHTML=`<div class="gtop"><h1>편집 가이드</h1></div>
  <div class="gbar" role="toolbar" aria-label="편집 도구">${tb.map(([k,t])=>`<button type="button" class="btn sm txt" data-g="${k}">${t}</button>`).join('')}<span class="sp"></span><button type="button" class="btn sm" data-g="cancel">취소</button><button type="button" class="btn sm pri" data-g="save">저장</button></div>
- <div class="callout red"><b>광고주가 특히 보는 것</b><div class="ge" contenteditable="true" role="textbox" aria-multiline="true" aria-label="광고주가 특히 보는 것" id="gmust">${lis(G.must)}</div></div>
+ <div class="callout red"><b>편집할 때 꼭 신경 써야 하는 것</b><div class="ge" contenteditable="true" role="textbox" aria-multiline="true" aria-label="편집할 때 꼭 신경 써야 하는 것" id="gmust">${lis(G.must)}</div></div>
  <div class="callout"><b>시즌2 컨셉</b><div class="ge" contenteditable="true" role="textbox" aria-multiline="true" aria-label="시즌2 컨셉" id="gcon">${lis(G.concept)}</div></div>
  <h2>가이드</h2><div id="gsecs">${G.sections.map(secEd).join('')}</div><button type="button" class="btn" data-g="add">+ 항목 추가</button>`;
  try{document.execCommand('defaultParagraphSeparator',false,'p')}catch(e){}
