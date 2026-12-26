@@ -4,8 +4,6 @@ const PAGE=document.body.dataset.page==='editor'?'editor':'dash';
 const $=i=>document.getElementById(i);
 // 편집 가이드. 내용은 서버(emart24_guide)에 있고 로그인하면 받아온다. 고치는 건 편집 가이드 화면에서 한다
 let G={rev:0,must:[],concept:[],sections:[]};
-// 누구에게나 같은 기본 자료. 회차별 자료는 대시보드에서 추가합니다
-const FILES=[{label:'바른한글 맞춤법 검사기',url:'https://nara-speller.co.kr/speller/'}];
 
 // ───── 일정 데이터 ─────
 // 일정이 바뀌면 여기 날짜만 고치면 타임라인·카드·표가 함께 바뀝니다
@@ -911,7 +909,7 @@ function drawFiles(){
  ${mgr()?`<form class="form" id="lkf"><div class="cols two"><label class="field">어디에<select name="ep"><option>공통</option>${EP.map(e=>`<option>${e.n}</option>`).join('')}</select></label>
   <label class="field">이름<input name="label" required maxlength="60" placeholder="예: 3화 기획안, 디자인 소스 폴더"></label></div>
   <label class="field">주소<input name="url" required type="url" placeholder="https://"></label><div class="row"><button class="btn pri">링크 추가</button></div></form>`:''}
- <h2>공통</h2><div>${[...com,...FILES].map(row).join('')}</div>
+ ${com.length?`<h2>공통</h2><div>${com.map(row).join('')}</div>`:''}
  <h2>회차별</h2>${by.length?by.map(([n,l])=>`<h3>${n}</h3><div>${l.map(row).join('')}</div>`).join(''):'<p class="empty">아직 올라온 회차 자료가 없어요.</p>'}`;
 }
 $('v-files').addEventListener('submit',async e=>{e.preventDefault();const fm=e.target;if(await act('link_add',{ep:fm.ep.value,label:fm.label.value.trim(),url:fm.url.value.trim()},'링크를 추가했어요'))drawFiles()});
