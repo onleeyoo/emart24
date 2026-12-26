@@ -475,7 +475,7 @@ function blk(x,w){
  return `<div class="bk k-${x.kind}${chk&&x.done_at?' done':''}${x.pin&&!x.done_at?' pin':''}${x.up?' up':''}${x.ghost?' gh':''}" data-id="${x.id}">${w?'<button type="button" class="hdl" aria-label="줄 메뉴" aria-haspopup="dialog"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M3 3.5h.01M7 3.5h.01M3 8h.01M7 8h.01M3 12.5h.01M7 12.5h.01"/></svg></button>':''}${
   x.kind==='todo'||chk&&!w?`<input type="checkbox" data-done ${x.done_at?'checked':''} aria-label="반영 완료">`:''}${
   x.kind==='file'?(x.up?`<span class="fl">${IFL}<b>${esc(x.body)}</b><em>올리는 중</em></span>`:`<a class="fl" href="${esc(fileUrl(x))}" target="_blank" rel="noopener" draggable="false">${IFL}<b>${esc(x.body)}</b></a>`):x.kind==='img'?`<div class="fig"><button type="button" class="zm" data-zoom aria-label="사진 크게 보기"><img src="${esc(srcOf(x))}" alt="${esc(x.body)}" draggable="false"></button>${tx}</div>`:`${x.pin&&x.kind==='todo'?'<b class="star">중요</b>':''}${tx}`}${
-  chk&&x.done_at&&!doc?`<span class="by">${esc(x.done_by)} 반영</span>`:''}${!doc&&!x.ghost&&!x.up&&x.kind!=='h'?`<button type="button" class="btn sm txt cmb" data-cm>코멘트</button>`:''}${tag}${doc?'':cmts(x)}</div>`}
+  chk&&x.done_at&&!doc?`<span class="by">${esc(x.done_by)} 반영</span>`:''}${!doc&&x.kind!=='h'?`<button type="button" class="btn sm txt cmb" data-cm>코멘트</button>`:''}${tag}${doc?'':cmts(x)}</div>`}
 // 줄 아래 코멘트. 로그인한 사람은 누구나 달고, 지우는 건 쓴 사람과 PD·PM만
 let cm=null; // 쓰고 있는 코멘트 {id:줄, t:글}
 const kst=t=>md(iso(Math.floor((Date.parse(t)+9*36e5)/864e5)));
@@ -541,7 +541,7 @@ function slot(l,i){const a=l[i-1],b=l[i];if(!a&&!b)return 1;if(!b)return a.pos+1
  if(b.pos-a.pos>1e-6)return(a.pos+b.pos)/2;l.forEach((x,j)=>{x.pos=j<i?j:j+1;touch(x)});return i}
 function add(i,o){const x=mk({...o});x.pos=slot(list(),i);FB.push(x);if(!x.up)touch(x);return x}
 function drop(x){FB=FB.filter(v=>v!==x);dirty.delete(x.id);if(!x.ghost)gone.add(x.id);sched()}
-function touch(x){delete x.ghost;dirty.add(x.id);sched()}
+function touch(x){if(x.ghost){delete x.ghost;elOf(x.id)?.classList.remove('gh')}dirty.add(x.id);sched()}
 
 // 되돌리기: 페이지 통째로 기억한다
 let hist=[],redo=[],typed={};
