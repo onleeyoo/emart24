@@ -203,8 +203,8 @@ let sayT;const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(ba
 // 읽기와 쓰기 모두 emart24 함수(로그인)를 거친다
 // DB가 아일랜드(eu-west-1)에 있어서 함수도 그 옆에서 돌린다. 서울에서 돌면 DB를 여러 번 오가느라 3초씩 걸린다.
 // text/plain은 브라우저가 본 요청 전에 보내는 확인 요청(OPTIONS)을 없애려는 것. 서버는 형식과 상관없이 JSON으로 읽는다
-async function call(a,body={},keepalive=false){
- const r=await fetch(API+'/functions/v1/emart24'+(a==='login'?'':'?forceFunctionRegion=eu-west-1'),{method:'POST',keepalive,headers:{'Content-Type':'text/plain'},body:JSON.stringify({a,t:tok,...body})});
+async function call(a,body={},keepalive=false,fn='emart24'){
+ const r=await fetch(API+'/functions/v1/'+fn+(a==='login'?'':'?forceFunctionRegion=eu-west-1'),{method:'POST',keepalive,headers:{'Content-Type':'text/plain'},body:JSON.stringify({a,t:tok,...body})});
  const j=await r.json().catch(()=>({}));if(r.ok)return j;
  throw Object.assign(Error(r.status===401&&a!=='login'?'auth':'save'),{text:j.error,status:r.status});
 }
@@ -421,7 +421,7 @@ function gate(){
 function draw(){
  // 맡지 않은 회차의 주소로 들어오면 일정으로 보낸다
  if(me&&epv&&gate()===null&&!planEps().some(e=>e.n===epv)){epv=null;tab='plan';try{history.replaceState(null,'','#plan')}catch(e){}}
- closePop();closeEd();drawQk();
+ closePop();closeEd();drawQk();drawRq();
  const g=gate();
  document.querySelectorAll('#nav button').forEach(b=>{b.setAttribute('aria-current',b.dataset.v===(epv?'plan':tab)?'page':'false');
   b.hidden=!me});
@@ -464,6 +464,30 @@ if($('qk')){
  $('qk').onclick=e=>{const b=e.target.closest('[data-qk]');if(!b)return;const t=QK[b.dataset.qk][0];if(n!==t)f.reset();n=t;$('qdt').textContent=n;d.showModal();f.elements.url.focus()};
  f.querySelector('[type=button]').onclick=()=>d.close();
  f.onsubmit=async e=>{e.preventDefault();d.close();if(await act('link_add',{ep:'공통',label:n,url:f.elements.url.value.trim()},'링크를 넣었어요'))f.reset()};
+}
+
+// ───── 왼쪽 아래 페이지 수정 요청 (대시보드) ─────
+// 요청은 emart24-req 함수가 emart24_requests에 쌓고, Claude가 읽어서 고친 뒤 상태와 답을 적는다
+const RQS={new:'접수',doing:'고치는 중',ask:'확인 필요',done:'완료'};
+let rq=null;
+function drawRq(){const b=$('rqb');if(!b)return;b.hidden=!mgr();if(b.hidden&&rq){rq.close();rq.f.reset();rq.l.innerHTML=''}}
+if($('rqb')){
+ const b=$('rqb'),d=document.createElement('div');d.className='rq';d.hidden=true;d.setAttribute('role','dialog');d.setAttribute('aria-label','페이지 수정 요청');
+ b.innerHTML=ico('edit')+'페이지 수정 요청';
+ d.innerHTML='<form><textarea name="body" required maxlength="2000" rows="4" aria-label="수정할 내용" placeholder="고칠 내용"></textarea><button class="btn pri">보내기</button></form><div class="rql"></div>';
+ document.body.append(d);
+ const f=d.querySelector('form'),l=d.querySelector('.rql'),ta=f.elements.body,go=f.querySelector('button');
+ const req=(a,x)=>call(a,x,false,'emart24-req');
+ const paint=j=>{if(!mgr())return;l.innerHTML=j.requests.map(x=>`<div class="rqi"><div class="rqh"><span class="rqs ${x.status}">${RQS[x.status]||''}</span><em>${esc(x.author)} ${kst(x.created_at)}</em>${x.status==='new'?`<button type="button" class="btn sm txt" data-rqdel="${x.id}">지우기</button>`:''}</div><p>${esc(x.body)}</p>${x.reply?`<p class="rqa">${esc(x.reply)}</p>`:''}</div>`).join('')};
+ const close=back=>{if(d.hidden)return;d.hidden=true;b.setAttribute('aria-expanded','false');if(back)b.focus()};
+ rq={close,f,l};
+ b.onclick=()=>{if(!d.hidden)return close();d.style.bottom=innerHeight-b.getBoundingClientRect().top+6+'px';d.hidden=false;b.setAttribute('aria-expanded','true');ta.focus();req('list').then(paint).catch(fail)};
+ f.onsubmit=async e=>{e.preventDefault();const body=ta.value.trim();if(!body||go.disabled)return;go.disabled=true;
+  try{paint(await req('add',{body,page:location.hash||'#plan'}));f.reset();say('요청을 보냈어요')}catch(e){fail(e)}go.disabled=false};
+ l.onclick=async e=>{const x=e.target.closest('[data-rqdel]');if(!x||x.disabled)return;x.disabled=true;try{paint(await req('del',{id:+x.dataset.rqdel}))}catch(e){x.disabled=false;fail(e)}};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close(1)});
+ d.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!e.isComposing)f.requestSubmit()};
+ document.addEventListener('pointerdown',e=>{if(!d.contains(e.target)&&!b.contains(e.target))close()});
 }
 
 // ───── 공통 계산 ─────
