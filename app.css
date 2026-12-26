@@ -77,9 +77,6 @@ input[type=checkbox]{width:16px;height:16px;margin:4px 0 0;flex:none;accent-colo
 .empty{color:var(--mute);padding:20px 0}
 
 /* 현황 */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);border-radius:8px;margin:20px 0 8px}
-.stats div{padding:14px 16px;border-left:1px solid var(--line)}.stats div:first-child{border-left:0}
-.stats span{display:block;font-size:13px;color:var(--sub)}.stats b{font-size:24px;font-weight:600;line-height:1.3}.stats b.bad{color:var(--red)}
 .dots{display:inline-flex;gap:3px;vertical-align:middle}
 .dots i{width:14px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 1.5px #37352f40}
 .dots i.done{background:#37352f;box-shadow:none}.dots i.late{background:var(--red);box-shadow:none}.dots i.cur{box-shadow:inset 0 0 0 2px #37352f}
@@ -180,7 +177,6 @@ dialog .row{display:flex;justify-content:flex-end;gap:8px}
 .navfoot{margin:0 0 0 auto;border:0;padding:0;flex-direction:row;flex:none}.navfoot .me{display:none}
 main{padding:24px 16px 64px}
 h1{font-size:26px}h2{margin-top:32px}
-.stats{grid-template-columns:repeat(2,1fr)}.stats div:nth-child(3){border-left:0}.stats div:nth-child(n+3){border-top:1px solid var(--line)}
 .form .cols,.form .cols.two{grid-template-columns:1fr}
 .st{grid-template-columns:1fr auto auto;gap:6px 10px}.st .act{grid-column:1/-1;justify-content:flex-start}
 .ev{grid-template-columns:84px 1fr}.ev em{grid-column:2}

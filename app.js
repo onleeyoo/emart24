@@ -309,10 +309,8 @@ const mustBox=()=>`<div class="callout red"><b>광고주가 특히 보는 것</b
 // ───── 대시보드: 현황 ─────
 function drawDash(){
  const ev=events(),week=ev.filter(x=>D(x.d)>=today&&D(x.d)<today+7);
- const open=FB.filter(x=>!x.done_at).length,late=EP.reduce((n,e)=>n+lateOf(e).length,0),est=EP.filter(e=>e.est).length;
  const whoFor=x=>x.ep&&x.k&&DSTAGE.includes(x.k)?(A[x.ep]||{})[roleOf(x.k)]:x.ep&&x.p?(A[x.ep]||{}).master:'';
  $('v-home').innerHTML=`<h1>이마트24 시즌2 현황</h1>
- <div class="stats"><div><span>앞으로 7일 일정</span><b>${week.length}</b></div><div><span>안 닫힌 피드백</span><b>${open}</b></div><div><span>늦은 전달</span><b class="${late?'bad':''}">${late}</b></div><div><span>촬영일 미확정</span><b>${est}<small style="font-size:14px;font-weight:400"> 회차</small></b></div></div>
  <h2>회차별 현황</h2>
  <div class="scroll"><table class="nt nw"><thead><tr><th>회차</th><th>컷</th><th>후반</th><th>지금 단계</th><th>전달</th><th>피드백</th><th>발행</th></tr></thead><tbody>
  ${EP.map((e,i)=>{const l=lateOf(e),n=nextOf(e),fb=FB.filter(x=>x.ep===e.n),op=fb.filter(x=>!x.done_at).length,st=stagesOf(e);
