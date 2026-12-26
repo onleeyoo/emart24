@@ -59,7 +59,7 @@ const NAV=PAGE==='dash'?[['plan','일정'],['fb','피드백'],['guide','편집 �
  :[['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료']];
 const PLAN=PAGE==='dash'?'제작 일정':'내 일정';
 // 계정 화면은 메뉴에 없고 /dashboard/#acct 주소로만 연다
-$('nav').innerHTML=NAV.filter(([k])=>k!=='acct').map(([k,t])=>`<button type="button" data-v="${k}">${t}<i></i></button>`).join('');
+$('nav').innerHTML=NAV.filter(([k])=>k!=='acct').map(([k,t])=>`<button type="button" data-v="${k}">${t}</button>`).join('');
 $('main').innerHTML=`<section id="gate" class="gate" hidden></section>
 ${NAV.map(([k])=>`<section id="v-${k}" class="view${k==='plan'?' wide':''}" hidden></section>`).join('')}
 <p class="msg" id="msg" role="status"></p>
@@ -76,7 +76,7 @@ $('v-plan').innerHTML=`<h1>${PLAN}</h1>
 // ───── 상태 ─────
 let A={};const ROLES=[['cut','컷'],['post','후반'],['master','PM']];
 let canEdit=false;
-let me=null,people=null,cur=null,FB=[],LK=[],FD={},DV={},ST={},AC=[],loaded=false; // FD: 회차별 드라이브 폴더 주소. 회차 페이지 위쪽에만 보인다
+let me=null,people=null,cur=null,FB=[],LK=[],FD={},DV={},VL={},ST={},AC=[],loaded=false; // VL: 차수별 영상 링크. 전달 표시 없이 링크만 있을 수도 있다. FD: 회차별 드라이브 폴더 주소. 회차 페이지 위쪽에만 보인다
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), who=(e,k)=>esc((A[e.n]||{})[k]);
 const mgr=()=>!!me&&me.role==='manager';
 // 정해 둔 다섯 명 외에 추가한 사람은 이름으로 남은 색 중 하나를 고른다
@@ -103,6 +103,8 @@ const real=x=>x.kind==='img'||x.kind==='file'?!!x.img:!!x.body.trim();
 const wrote=(ep,k)=>FB.some(x=>x.ep===ep&&x.stage===k&&real(x));
 const stagesOf=e=>DSTAGE.filter(k=>e[k]);
 const dv=(e,k)=>DV[e.n+'|'+k];
+// 피드백의 숏폼 1차는 일정의 숏폼 1차(sdraft)와 같은 영상이다
+const vk=(ep,k)=>ep+'|'+(k==='short'?'sdraft':k), vid=(ep,k)=>VL[vk(ep,k)]||'';
 const nextOf=e=>stagesOf(e).find(k=>D(e[k])>=today&&!got(e,k));
 // 앞에서 뒤로 가는 순서. 막대 단계는 '완료'(cut1)와 '피드백 중'(cut1f) 두 가지다
 const STS=['pre','shot','give',...BARS.flatMap(k=>[k,k+'f']),'pub'], rank=k=>STS.indexOf(k);
@@ -211,12 +213,12 @@ async function act(a,body,done){say('저장 중');try{const j=await call(a,body)
 let URLS={},DONEUP={},CM=[];const dirty=new Set(),gone=new Set(),busy=new Set();
 function setData(d){const hold=new Map(FB.filter(x=>x.ghost||x.up||dirty.has(x.id)||busy.has(x.id)).map(x=>[x.id,x]));
  FB=(d.feedback||[]).filter(x=>!hold.has(x.id)&&!gone.has(x.id)&&!busy.has(x.id)).concat([...hold.values()]);
- CM=d.comments||[];Object.entries(d.img||{}).forEach(([p,u])=>{if(!URLS[p]||Date.now()-URLS[p].at>36e5)URLS[p]={u,at:Date.now()}});FD={};LK=(d.links||[]).filter(x=>{const f=x.ep!=='공통'&&x.label==='드라이브 폴더';if(f)FD[x.ep]=x.url;return!f});DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);ST={};(d.status||[]).forEach(x=>ST[x.ep]=x);loaded=true}
+ CM=d.comments||[];Object.entries(d.img||{}).forEach(([p,u])=>{if(!URLS[p]||Date.now()-URLS[p].at>36e5)URLS[p]={u,at:Date.now()}});FD={};LK=(d.links||[]).filter(x=>{const f=x.ep!=='공통'&&x.label==='드라이브 폴더';if(f)FD[x.ep]=x.url;return!f});DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);VL={};(d.videos||[]).forEach(x=>VL[x.ep+'|'+x.stage]=x.url);ST={};(d.status||[]).forEach(x=>ST[x.ep]=x);loaded=true}
 // 저장된 담당자와 날짜. 막대를 끌거나 담당자를 고르는 중이면 건드리지 않는다
 function setPlan(p){if(!p||dr||!pop.hidden||!ed.hidden)return;
  A={};p.assign.forEach(x=>(A[x.ep]=A[x.ep]||{})[x.role]=x.name);X={};p.dates.forEach(x=>(X[x.ep]=X[x.ep]||{})[x.stage]={s:x.s,d:x.d});applyDates();redraw()}
 const enter=j=>{checking=false;me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(stash&&stash.name===j.name){FB=stash.l;FB.forEach(x=>dirty.add(x.id));sched()}stash=null;if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;if(!mgr())gEd=null;setGuide(j.guide);setPlan(j.plan);setEdit(me.dates&&PAGE==='dash');draw()};
-function logout(t){dirty.clear();gone.clear();hist=[];redo=[];P=null;fbEp=null;URLS={};CM=[];cm=null;keep(null);me=null;people=null;FB=[];LK=[];FD={};DV={};ST={};AC=[];loaded=false;setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
+function logout(t){dirty.clear();gone.clear();hist=[];redo=[];P=null;fbEp=null;URLS={};CM=[];cm=null;keep(null);me=null;people=null;FB=[];LK=[];FD={};DV={};VL={};vl=null;ST={};AC=[];loaded=false;setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
 async function session(){
  if(!tok)return false;
  try{enter(await call('me'));return true}
@@ -334,11 +336,11 @@ function drawSt(){const e=EP.find(x=>x.n===ec.ep),h=handSt(e),row=(v,t)=>`<butto
 // add: 전달 링크를 적는 중인 단계
 function drawDv(add){const e=EP.find(x=>x.n===ec.ep);ed.setAttribute('aria-label',ec.ep+' 전달 표시');
  ed.innerHTML=`<div class="edh"><b>${ec.ep} 전달</b></div>${stagesOf(e).map(k=>{const v=dv(e,k),ok=got(e,k),my=canDv(e,k);
-  return `<div class="dl"><b>${LABEL(e,k)}</b><span class="${!ok&&D(e[k])<today?'bad':'dim'}">${full(e[k])}</span><span class="r">${v&&v.url?`<a href="${esc(v.url)}" target="_blank" rel="noopener">링크</a>`:''}${ok?'<span class="ok">완료</span>':''}${
+  return `<div class="dl"><b>${LABEL(e,k)}</b><span class="${!ok&&D(e[k])<today?'bad':'dim'}">${full(e[k])}</span><span class="r">${vid(ec.ep,k)?`<a href="${esc(vid(ec.ep,k))}" target="_blank" rel="noopener">링크</a>`:''}${ok?'<span class="ok">완료</span>':''}${
    !my?'':v?`<button type="button" class="btn sm txt" data-undo="${k}">취소</button>`:ok||add===k?'':`<button type="button" class="btn sm" data-dv="${k}">전달 완료</button>`}</span>${
    add===k?`<div class="in"><input placeholder="전달 링크 (없으면 비워두기)" aria-label="전달 링크" data-url="${k}"><button type="button" class="btn sm pri" data-send="${k}">확인</button></div>`:''}</div>`}).join('')}`;
  ed.querySelector(add?'input':'button')?.focus({preventScroll:true})}
-async function saveDv(stage,on){const ep=ec.ep,url=on?ed.querySelector('input').value.trim():'';
+async function saveDv(stage,on){const ep=ec.ep,url=on?ed.querySelector('input')?.value.trim()||'':'';
  if(url&&!/^https?:\/\/\S+$/.test(url))return say('링크는 http로 시작하는 주소만 넣을 수 있어요',1);
  closeEd();await act('deliver',{ep,stage,on,url},on?`${ep} ${STAGE[stage]} 전달 완료로 표시했어요`:'전달 표시를 취소했어요');
  [...document.querySelectorAll('[data-ed="dv"]')].find(c=>c.dataset.ep===ep&&c.offsetParent)?.focus({preventScroll:true})}
@@ -347,7 +349,7 @@ async function saveSt(ep,st){const e=EP.find(x=>x.n===ep);closeEd();
  [...document.querySelectorAll('[data-ed="st"]')].find(c=>c.dataset.ep===ep&&c.offsetParent)?.focus({preventScroll:true})}
 ed.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
  if(ec.t==='st')return b.dataset.v===handSt(EP.find(x=>x.n===ec.ep))?closeEd(1):saveSt(ec.ep,b.dataset.v);
- if(ec.t==='dv'){const {dv:a,send,undo}=b.dataset;if(a){drawDv(a);placeEd()}else saveDv(send||undo,!!send);return}
+ if(ec.t==='dv'){const {dv:a,send,undo}=b.dataset;if(a&&!vid(ec.ep,a)){drawDv(a);placeEd()}else if(a)saveDv(a,true);else saveDv(send||undo,!!send);return}
  if(ec.t!=='date')return;
  if(b.dataset.m){const [y,m]=ec.m.split('-').map(Number);ec.m=new Date(Date.UTC(y,m-1+ +b.dataset.m,1)).toISOString().slice(0,7);drawCal();ed.querySelector(`[data-m="${b.dataset.m}"]:not(:disabled),[data-m]:not(:disabled)`)?.focus({preventScroll:true});return placeEd()}
  const {ep,k,eps}=ec,e=EP.find(x=>x.n===ep),d=b.dataset.d;
@@ -394,8 +396,7 @@ function draw(){
  closePop();closeEd();
  const g=gate();
  document.querySelectorAll('#nav button').forEach(b=>{b.setAttribute('aria-current',b.dataset.v===(epv?'plan':tab)?'page':'false');
-  b.hidden=!me;
-  if(b.dataset.v==='fb'){const n=me?openFb().length:0;b.querySelector('i').textContent=n||''}});
+  b.hidden=!me});
  NAV.forEach(([k])=>$('v-'+k).hidden=!!g||k!==tab);
  $('gate').hidden=!g||checking;
  if(g)$('gate').innerHTML=`<h1>${g[0]}</h1>${g[1]?`<p>${g[1]}</p>`:''}<div class="row">${g[2]?'<button type="button" class="btn pri" data-login>로그인</button>':'<button type="button" class="btn" data-logout>다른 계정으로 로그인</button>'}${PAGE==='dash'?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="../editors/">편집자 페이지로</a>`:''}</div>`;
@@ -420,7 +421,6 @@ document.addEventListener('click',e=>{
 
 // ───── 공통 계산 ─────
 const mineEps=()=>me?EP.filter(e=>ROLES.some(([k])=>(A[e.n]||{})[k]===me.name)).map(e=>e.n):[];
-const openFb=()=>{const m=mgr()?null:mineEps();return todos().filter(x=>!x.done_at&&(!m||m.includes(x.ep)))};
 const mustBox=()=>!G.must.length?'':`<div class="callout red"><b>편집할 때 꼭 신경 써야 하는 것</b><ul>${G.must.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
 
 // ───── 피드백: 회차·차수마다 한 페이지, 한 줄이 한 블록 ─────
@@ -467,33 +467,39 @@ async function sendCm(){if(!cm||cm.busy)return;const o=cm,t=o.t.trim();if(!t){cm
 function epHead(e){const row=(k,t,v)=>`<div><dt><svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>${t}</dt><dd>${v}</dd></div>`,d=k=>dcell(e,k,full(dateOf(e,k))+(k==='shoot'&&e.est?' 예상':''));
  return `<a class="back" href="#plan" data-back>‹ ${PLAN}</a><h1>${e.n}</h1><dl class="prop">${row('st','상태',stBtn(e,'gst'))}${ROLES.map(([k,t])=>row('who',t,pick(e,k))).join('')}${row('date','촬영',d('shoot'))}${row('date','발행',d('pub'))}${FD[e.n]?row('dir','드라이브',`<a href="${esc(FD[e.n])}" target="_blank" rel="noopener">폴더 열기</a>`):''}</dl>`}
 const epLinks=e=>LK.filter(x=>x.ep===e.n).map(x=>`<div class="lk"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a></div>`).join('');
+// 차수 화면 위쪽의 영상 링크. 넣고 고치는 건 전달 표시와 같은 사람이 한다
+let vl=null; // 쓰고 있는 링크 {k:회차|차수, t:글}
+const vlink=(ep,k)=>vid(ep,k)?`<a class="vd" href="${esc(vid(ep,k))}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6l7.5-4.8z"/></svg>영상 보기</a>`:'';
+function vbar(e,k){const o=vl&&vl.k===vk(e.n,k),u=vid(e.n,k),my=canDv(e,k);
+ return my&&(o||!u)?`<div class="vb"><input class="vli" type="url" maxlength="500" aria-label="${e.n} ${FSTAGE[k]} 영상 링크" placeholder="영상 링크" value="${esc(o?vl.t:'')}"><button type="button" class="btn sm" data-vsave>저장</button></div>`
+  :u?`<div class="vb">${vlink(e.n,k)}${my?'<button type="button" class="btn sm txt" data-vedit>링크 수정</button>':''}</div>`:''}
+async function saveVl(){const e=isEp(),k=e&&stageOf(e),i=V.querySelector('.vli');if(!i||i.disabled)return;const url=i.value.trim();
+ if(url===vid(e.n,k)){vl=null;return drawFb()}
+ if(url&&!/^https?:\/\/\S+$/.test(url))return say('링크는 http로 시작하는 주소만 넣을 수 있어요',1);
+ i.disabled=true;const o=vl;vl=null;
+ if(!await act('video',{ep:e.n,stage:k,url},url?'영상 링크를 저장했어요':'영상 링크를 지웠어요')){vl=o||{k:vk(e.n,k),t:url};i.disabled=false}}
 function drawFb(){
- const m=mineEps(),hasMine=!mgr()&&m.length,ops=todos().filter(x=>!x.done_at);
+ const m=mineEps(),hasMine=!mgr()&&m.length;
  // 글을 쓰는 중에는 다시 그리지 않는다
  if(P&&$('pg')&&$('pg').contains(document.activeElement)&&document.activeElement.isContentEditable)return;
  closeMenu();if(epv)fbEp=epv;
  if(fbEp===null&&mgr()&&fbLast&&EP.some(e=>e.n===fbLast[0])){fbEp=fbLast[0];fbSt[fbEp]=fbLast[1]}
- if(fbEp===null)fbEp=mgr()?(EP.find(e=>D(e.pub)>=today)||EP[0]).n:hasMine?'mine':'open';
- const e=isEp(),st=e&&stageOf(e),w=!!e&&mgr(),cnt=(n,k)=>ops.filter(x=>x.ep===n&&(!k||x.stage===k)).length;
+ if(fbEp===null)fbEp=hasMine?'mine':(EP.find(e=>D(e.pub)>=today)||EP[0]).n;
+ const e=isEp(),st=e&&stageOf(e),w=!!e&&mgr();
  P=w?{ep:e.n,stage:st}:null;if(P&&!epv)try{localStorage.setItem('em24_fb',JSON.stringify(fbLast=[e.n,st]))}catch(x){}
  const head=(g,k)=>ptag((A[g.n]||{})[roleOf(k)]);
  let body='';
- if(e)body=`<div class="tabs" role="group" aria-label="차수 고르기">${epTabs(e).map((k,i)=>`${i===2?'<span>피드백</span>':''}<button type="button" data-s="${k}" aria-pressed="${k===st}" class="${wrote(e.n,k)?'has':''}">${fname(e,k)}<i>${cnt(e.n,k)||''}</i></button>`).join('')}</div>
-  ${epv?'':`<h1 class="pt">${e.n} ${fname(e,st)}</h1>${DOCS[st]?'':`<div class="pm">${head(e,st)}</div>`}`}${st==='src'?epLinks(e):''}
+ if(e)body=`<div class="tabs" role="group" aria-label="차수 고르기">${epTabs(e).map((k,i)=>`${i===2?'<span>피드백</span>':''}<button type="button" data-s="${k}" aria-pressed="${k===st}" class="${wrote(e.n,k)?'has':''}">${fname(e,k)}</button>`).join('')}</div>
+  ${epv?'':`<h1 class="pt">${e.n} ${fname(e,st)}</h1>${DOCS[st]?'':`<div class="pm">${head(e,st)}</div>`}`}${DOCS[st]?'':vbar(e,st)}${st==='src'?epLinks(e):''}
   ${w?`<div id="pg"></div><div id="pend"></div>`:view1(blocks(e.n,st))||(st==='src'&&LK.some(x=>x.ep===e.n)?'':`<p class="empty">아직 올라온 ${DOCS[st]||'피드백'}${st==='src'?'가':'이'} 없어요.</p>`)}`;
- else{const gs=[];EP.forEach(g=>{if(fbEp==='mine'&&!m.includes(g.n))return;fstages(g).forEach(k=>{const h=view1(fbEp==='open'?openOnly(blocks(g.n,k)):blocks(g.n,k));if(h)gs.push(`<section class="fbg"><h2><button type="button" data-f="${g.n}" data-s="${k}">${g.n} ${fname(g,k)}</button>${head(g,k)}</h2>${h}</section>`)})});
-  body=gs.join('')||`<p class="empty">${fbEp==='open'?'안 끝난 피드백이 없어요.':'맡은 회차에 올라온 피드백이 아직 없어요.'}</p>`}
- $('v-fb').innerHTML=epv?epHead(e)+body:`<div class="pills" role="group" aria-label="회차 고르기">${hasMine?`<button type="button" data-f="mine" aria-pressed="${fbEp==='mine'}">내 회차</button>`:''}<button type="button" data-f="open" aria-pressed="${fbEp==='open'}">안 끝난 것<i>${ops.length||''}</i></button>${EP.map(g=>`<button type="button" data-f="${g.n}" aria-pressed="${fbEp===g.n}">${g.n}<i>${cnt(g.n)||''}</i></button>`).join('')}</div>${body}`;
+ else{const gs=[];EP.forEach(g=>{if(!m.includes(g.n))return;fstages(g).forEach(k=>{const h=view1(blocks(g.n,k));if(h)gs.push(`<section class="fbg"><h2><button type="button" data-f="${g.n}" data-s="${k}">${g.n} ${fname(g,k)}</button>${head(g,k)}${vlink(g.n,k)}</h2>${h}</section>`)})});
+  body=gs.join('')||`<p class="empty">맡은 회차에 올라온 피드백이 아직 없어요.</p>`}
+ $('v-fb').innerHTML=epv?epHead(e)+body:`<div class="pills" role="group" aria-label="회차 고르기">${hasMine?`<button type="button" data-f="mine" aria-pressed="${fbEp==='mine'}">내 회차</button>`:''}${EP.map(g=>`<button type="button" data-f="${g.n}" aria-pressed="${fbEp===g.n}">${g.n}</button>`).join('')}</div>${body}`;
  if(P)paint();
 }
-// 쓰는 동안 옆 목록과 위쪽 버튼의 남은 개수만 고친다
-function counts(){if(tab!=='fb'||!me)return;const o=todos().filter(x=>!x.done_at),n=(l,b)=>{const i=b&&b.querySelector('i');if(i)i.textContent=l.length||''};
- n(openFb(),document.querySelector('#nav [data-v=fb]'));
- V.querySelectorAll('.pills [data-f]').forEach(b=>n(b.dataset.f==='open'?o:o.filter(x=>x.ep===b.dataset.f),b));
- V.querySelectorAll('.tabs [data-s]').forEach(b=>{n(o.filter(x=>x.ep===fbEp&&x.stage===b.dataset.s),b);b.classList.toggle('has',wrote(fbEp,b.dataset.s))})}
+// 쓰는 동안 내용이 있는 차수 표시만 고친다
+function counts(){if(tab==='fb'&&me)V.querySelectorAll('.tabs [data-s]').forEach(b=>b.classList.toggle('has',wrote(fbEp,b.dataset.s)))}
 const view1=l=>l.filter(x=>media(x)?x.img:x.body.trim()).map(x=>blk(x)).join('');
-// 안 끝난 피드백과 그 아래 붙은 사진·글만 남긴다
-const openOnly=l=>{let on=false;return l.filter(x=>{if(item(x))on=!x.done_at&&!!x.body.trim();else if(x.kind==='h')on=false;return on})};
 
 // ── 쓰기 ──
 const list=()=>P?blocks(P.ep,P.stage):[];
@@ -661,7 +667,8 @@ async function setDone(x,on){const old=[x.done_by,x.done_at],set=(a,b)=>{const v
  try{await flush();await call('fb_done',{id:x.id,done:on});say(on?'반영 완료로 표시했어요':'다시 열었어요')}catch(err){set(...old);fail(err)}}
 V.addEventListener('change',e=>{const c=e.target.closest('[data-done]');if(!c)return;const x=byId(c.closest('.bk').dataset.id);
  if(x.ghost||!x.body.trim()){c.checked=false;return}setDone(x,c.checked)});
-V.addEventListener('input',e=>{if(cm&&e.target.matches('.cmi'))cm.t=e.target.value});
+V.addEventListener('input',e=>{if(e.target.matches('.vli')){const g=isEp();vl={k:vk(g.n,stageOf(g)),t:e.target.value}}if(cm&&e.target.matches('.cmi'))cm.t=e.target.value});
+V.addEventListener('keydown',e=>{if(!e.target.matches('.vli')||e.isComposing)return;if(e.key==='Enter'){e.preventDefault();saveVl()}else if(e.key==='Escape'){vl=null;drawFb()}});
 V.addEventListener('keydown',e=>{if(!e.target.matches('.cmi')||e.isComposing)return;if(e.key==='Enter'){e.preventDefault();sendCm()}else if(e.key==='Escape'){cm=null;drawFb()}});
 V.addEventListener('click',e=>{
  const a=e.target.closest('#pg a');if(a){e.preventDefault();open(a.href,'_blank','noopener');return}
@@ -670,6 +677,8 @@ V.addEventListener('click',e=>{
  const d=b.dataset;
  if(d.f||d.s){flush();if(d.f)fbEp=d.f;if(d.s)fbSt[fbEp]=d.s;hist=[];redo=[];drawFb();if(d.f&&d.s)scrollTo(0,0)}
  else if('cm' in d){const id=+b.closest('.bk').dataset.id;cm=cm&&cm.id===id?null:{id,t:''};drawFb();V.querySelector('.cmi')?.focus({preventScroll:true})}
+ else if('vsave' in d)saveVl();
+ else if('vedit' in d){const g=isEp(),k=stageOf(g);vl={k:vk(g.n,k),t:vid(g.n,k)};drawFb();V.querySelector('.vli')?.select()}
  else if('cmsend' in d)sendCm();
  else if(d.cmdel)call('fb_cmt_del',{id:+d.cmdel}).then(j=>{CM=j.comments;say('코멘트를 지웠어요');if(tab==='fb'&&me)drawFb()},fail);
  else if('zoom' in d){$('lbi').src=b.querySelector('img').src;$('lb').showModal()}
