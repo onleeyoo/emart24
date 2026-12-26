@@ -449,7 +449,7 @@ document.addEventListener('click',e=>{
 
 // ───── 왼쪽 메뉴의 바로가기 (대시보드) ─────
 // 주소는 저장소가 공개라 코드에 두지 않고 emart24_links의 '공통' 줄에서 이름으로 찾는다. 주소가 없는 칸을 누르면 넣는다
-const QK=[['편집자 공유용 드라이브','dir'],['클라이언트 공유용 드라이브','dir'],['클라이언트 일정 확인 시트','sheet']];
+const QK=[['편집자 공유용 드라이브','dir'],['클라이언트 공유용 드라이브','dir'],['클라이언트 일정 확인 시트','sheet'],['촬영원본 공유 폴더','dir']];
 function drawQk(){
  const q=$('qk');if(!q)return;
  q.hidden=!mgr()||!loaded;
