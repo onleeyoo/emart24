@@ -59,12 +59,12 @@ ${NAV.map(([k])=>`<section id="v-${k}" class="view${k==='plan'?' wide':''}" hidd
 <p class="msg" id="msg" role="status"></p>
 <dialog id="dlg" aria-labelledby="dlgt"><form id="lf"><h2 id="dlgt">로그인</h2><label>이름<input id="em" autocomplete="username" required></label><label>비밀번호<input type="password" id="pw" autocomplete="current-password" required></label>
 <p class="msg bad" id="lmsg" role="alert"></p><div class="row"><button type="button" class="btn" id="lno">취소</button><button class="btn pri">로그인</button></div></form></dialog>`;
-$('v-plan').innerHTML=`<h1>제작 일정</h1><p class="lead">12부작, 2월 10일부터 4월 28일까지 매주 수요일 발행 · <b id="dday"></b></p>
+$('v-plan').innerHTML=`<h1>제작 일정</h1>
 <div class="bartop"><span class="vw" id="vw" role="group" aria-label="보기 방식"><button type="button" data-v="cal">달력으로 보기</button><button type="button" data-v="table">표로 보기</button></span><span id="jump"></span></div>
 <div class="box" id="tbox" hidden tabindex="0" aria-label="전체 일정표"><table><thead><tr><th>구분</th><th>컷</th><th>후반</th><th>PM</th><th>촬영</th><th>촬영본 전달</th><th>컷편 1차</th><th>컷편 2차</th><th>후반 1차</th><th>후반 2차</th><th>후반 3차</th><th>숏폼 구간제안</th><th>썸네일</th><th>숏폼 1차</th><th>롱폼 발행</th><th>숏폼 발행 1</th><th>숏폼 발행 2</th></tr></thead><tbody id="tb"></tbody></table></div>
 <div class="box gantt" tabindex="0" aria-label="제작 타임라인"><div class="g" id="g"></div></div>
 <div class="legend" id="lg"><span><i style="background:#a3d6d6"></i>1차까지</span><span><i style="background:#dff1f1"></i>2·3차까지</span><span><i style="background:#37352f"></i>촬영·발행</span><span><i style="box-shadow:inset 0 0 0 1.5px #37352f"></i>숏폼 발행</span><span><i style="background:#fdebec"></i>공휴일</span><span><i style="border:1.5px dashed #37352f"></i>예상 촬영일</span><span><i style="border-radius:50%;background:#37352f"></i>숏폼 구간제안</span><span><i style="box-shadow:inset 0 0 0 1.5px #37352f"></i>썸네일</span></div>
-<div class="legend"><span>시사: 1차 내부시사, 2차 대행사, 3차 클라이언트</span>${PAGE==='dash'?'<span id="how"></span>':''}</div>
+<div class="legend"><span>시사: 1차 내부시사, 2차 대행사, 3차 클라이언트</span></div>
 <section class="upcoming"><h2>다가오는 일정</h2><div class="next" id="nx"></div></section>`;
 
 // ───── 상태 ─────
@@ -141,7 +141,6 @@ function events(){
 }
 function drawLists(){
  const nx=events().filter(e=>D(e.d)>=today);
- $('dday').textContent=nx.length?`${nx[0].t} ${dd(nx[0].d)}`:'시즌2 발행 완료';
  $('nx').innerHTML=nx.slice(0,5).map(e=>`<div class="nx"><span>${full(e.d)}</span><b>${e.t}</b><span><i class="tag c${e.i%3}"></i>${dd(e.d)}</span></div>`).join('');
  document.querySelector('.upcoming').hidden=!nx.length;
  $('tb').innerHTML=EP.map((e,i)=>`<tr><th><i class="tag c${i%3}"></i>${e.n}</th>${ROLES.map(x=>`<td>${pick(e,x[0])}</td>`).join('')}${td(e.shoot).replace('</td>',e.est?' 예상</td>':'</td>')}${['give','cut1','cut2','post1','post2','post3','clip','thumb','sdraft','pub'].map(k=>td(e[k],['give','post3','clip','sdraft'].includes(k)?'-':'없음')).join('')}${td(e.s[0])}${td(e.s[1])}</tr>`).join('');
@@ -229,7 +228,7 @@ $('lf').onsubmit=async e=>{e.preventDefault();$('lmsg').textContent='';
 // ───── 날짜 바꾸기 (대시보드, 날짜 권한이 있는 계정) ─────
 // 가운데를 끌면 블록이 통째로 옮겨지고, 막대 끝을 끌면 그쪽만 늘거나 준다. 다른 블록은 움직이지 않는다
 let canEdit=false;
-function setEdit(on){canEdit=!!on;document.body.classList.toggle('ed',canEdit);const w=$('how');if(w)w.textContent=canEdit?'막대를 끌면 옮겨지고, 끝을 끌면 늘어나요':'';showView()}
+function setEdit(on){canEdit=!!on;document.body.classList.toggle('ed',canEdit);showView()}
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const setX=(eps,k,v)=>{eps.forEach(n=>{X[n]={...X[n]};if(v[n])X[n][k]=v[n];else delete X[n][k]});applyDates();const sx=box.scrollLeft;drawGantt();drawLists();box.scrollLeft=sx};
 const range=v=>v.s&&v.s!==v.d?full(v.s)+' ~ '+full(v.d):full(v.d);
@@ -270,9 +269,9 @@ let fbEp=null,fbForm=false,planSeen=false;
 // 두 페이지 모두 로그인해야 보인다. 대시보드는 PD·PM만
 function gate(){
  if(PAGE==='dash'){
-  if(!me)return ['대시보드','PD·PM 계정으로 로그인하면 보여요.',1];
-  if(!mgr())return ['대시보드','이 화면은 PD·PM만 볼 수 있어요. 편집자 페이지에서 일정과 피드백을 확인해 주세요.',0];
- }else if(!me)return ['편집자 페이지','로그인하면 일정과 맡은 회차, 피드백이 보여요.',1];
+  if(!me)return ['대시보드','',1];
+  if(!mgr())return ['대시보드','PD·PM만 볼 수 있어요.',0];
+ }else if(!me)return ['편집자 페이지','',1];
  return null;
 }
 function draw(){
@@ -283,7 +282,7 @@ function draw(){
   if(b.dataset.v==='fb'){const n=me?openFb().length:0;b.querySelector('i').textContent=n||''}});
  NAV.forEach(([k])=>$('v-'+k).hidden=!!g||k!==tab);
  $('gate').hidden=!g;
- if(g)$('gate').innerHTML=`<h1>${g[0]}</h1><p>${g[1]}</p><div class="row">${g[2]?'<button type="button" class="btn pri" data-login>로그인</button>':'<button type="button" class="btn" data-logout>다른 계정으로 로그인</button>'}${PAGE==='dash'?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="editor/">편집자 페이지로</a>`:''}</div>`;
+ if(g)$('gate').innerHTML=`<h1>${g[0]}</h1>${g[1]?`<p>${g[1]}</p>`:''}<div class="row">${g[2]?'<button type="button" class="btn pri" data-login>로그인</button>':'<button type="button" class="btn" data-logout>다른 계정으로 로그인</button>'}${PAGE==='dash'?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="editor/">편집자 페이지로</a>`:''}</div>`;
  $('who').innerHTML=(me?`<div class="me"><b>${esc(me.name)}</b> ${mgr()?'PD·PM':'편집자'}</div>`:'')
   +(PAGE==='editor'?(mgr()?`<a href="${ROOT}">대시보드</a>`:''):`<a href="editor/">편집자 페이지</a>`)
   +(me?'<button type="button" data-logout>로그아웃</button>':'<button type="button" data-login>로그인</button>');
@@ -311,9 +310,8 @@ const mustBox=()=>`<div class="callout red"><b>광고주가 특히 보는 것</b
 function drawDash(){
  const ev=events(),week=ev.filter(x=>D(x.d)>=today&&D(x.d)<today+7);
  const open=FB.filter(x=>!x.done_at).length,late=EP.reduce((n,e)=>n+lateOf(e).length,0),est=EP.filter(e=>e.est).length;
- const nx=ev.find(x=>D(x.d)>=today);
  const whoFor=x=>x.ep&&x.k&&DSTAGE.includes(x.k)?(A[x.ep]||{})[roleOf(x.k)]:x.ep&&x.p?(A[x.ep]||{}).master:'';
- $('v-home').innerHTML=`<h1>이마트24 시즌2 현황</h1><p class="lead">${nx?`다음 일정은 <b>${nx.t}</b> ${full(nx.d)}, ${dd(nx.d)}`:'시즌2 발행 완료'}</p>
+ $('v-home').innerHTML=`<h1>이마트24 시즌2 현황</h1>
  <div class="stats"><div><span>앞으로 7일 일정</span><b>${week.length}</b></div><div><span>안 닫힌 피드백</span><b>${open}</b></div><div><span>늦은 전달</span><b class="${late?'bad':''}">${late}</b></div><div><span>촬영일 미확정</span><b>${est}<small style="font-size:14px;font-weight:400"> 회차</small></b></div></div>
  <h2>회차별 현황</h2>
  <div class="scroll"><table class="nt nw"><thead><tr><th>회차</th><th>컷</th><th>후반</th><th>지금 단계</th><th>전달</th><th>피드백</th><th>발행</th></tr></thead><tbody>
@@ -323,9 +321,9 @@ function drawDash(){
   <td><span class="dots" aria-label="전달 ${st.filter(k=>dv(e,k)).length}/${st.length}">${st.map(k=>`<i class="${dv(e,k)?'done':D(e[k])<today?'late':k===n?'cur':''}" title="${LABEL(e,k)} ${md(e[k])}${dv(e,k)?' 전달 완료':''}"></i>`).join('')}</span></td>
   <td>${fb.length?(op?`<b>${op}</b>건 남음 <span class="dim">/ ${fb.length}</span>`:`<span class="ok">${fb.length}건 모두 반영</span>`):'<span class="dim">없음</span>'}</td><td>${full(e.pub)}</td></tr>`}).join('')}
  </tbody></table></div>
- <div class="keyline"><span><span class="dots"><i class="done"></i></span>전달 완료</span><span><span class="dots"><i class="cur"></i></span>다음 마감</span><span><span class="dots"><i class="late"></i></span>마감 지남</span><span>칸은 컷편 1차 → 2차 → 후반 1·2·3차 → 숏폼 1차 순서. 회차를 누르면 피드백으로 가요</span></div>
+ <div class="keyline"><span><span class="dots"><i class="done"></i></span>전달 완료</span><span><span class="dots"><i class="cur"></i></span>다음 마감</span><span><span class="dots"><i class="late"></i></span>마감 지남</span></div>
  <h2>앞으로 7일</h2>
- ${week.length?`<div>${week.map(x=>`<div class="ev"><span>${full(x.d)}</span><span>${x.t} ${whoFor(x)?ptag(whoFor(x)):''}</span><em>${dd(x.d)}</em></div>`).join('')}</div>`:`<p class="empty">7일 안에 잡힌 일정이 없어요. 첫 촬영은 ${full(EP[0].shoot)}이에요.</p>`}
+ ${week.length?`<div>${week.map(x=>`<div class="ev"><span>${full(x.d)}</span><span>${x.t} ${whoFor(x)?ptag(whoFor(x)):''}</span><em>${dd(x.d)}</em></div>`).join('')}</div>`:`<p class="empty">없음</p>`}
  <h2>놓치면 안 되는 것</h2>${mustBox()}
  <div class="callout"><b>시즌2 디자인 방향 (광고주 확인)</b><ul>${G.concept.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
 }
@@ -334,10 +332,7 @@ function drawDash(){
 let dvOpen=null;
 function drawMine(){
  const eps=EP.filter(e=>mineEps().includes(e.n));
- const todo=[];eps.forEach(e=>stagesOf(e).forEach(k=>{if((A[e.n]||{})[roleOf(k)]===me.name&&!dv(e,k))todo.push({e,k})}));
- todo.sort((a,b)=>D(a.e[a.k])-D(b.e[b.k]));
- const n=todo[0],op=openFb().length;
- $('v-home').innerHTML=`<h1>${esc(me.name)}님 작업</h1><p class="lead">${n?`다음 마감은 <b>${n.e.n} ${LABEL(n.e,n.k)}</b> ${full(n.e[n.k])}, ${dd(n.e[n.k])}`:eps.length?'남은 마감이 없어요':'아직 맡은 회차가 없어요. 전체 일정은 일정 탭에서 볼 수 있어요'}${op?` · 반영할 피드백 <a href="#fb" data-go="fb"><b>${op}건</b></a>`:''}</p>
+ $('v-home').innerHTML=`<h1>${esc(me.name)}님 작업</h1>${eps.length?'':'<p class="empty">아직 맡은 회차가 없어요.</p>'}
  ${mustBox()}
  ${eps.map(e=>{const a=A[e.n]||{},r=ROLES.filter(([k])=>a[k]===me.name).map(x=>x[1]).join('·'),fo=FB.filter(x=>x.ep===e.n&&!x.done_at).length,lk=LK.filter(x=>x.ep===e.n);
   return `<div class="job"><header><b>${e.n}</b><span class="tg">${r}</span><span class="sp">발행 ${full(e.pub)}${fo?` · <a href="#fb" data-go="fb" data-ep="${e.n}">피드백 ${fo}건</a>`:''}</span></header>
@@ -367,7 +362,7 @@ function drawFb(){
  const list=fbEp==='open'?FB.filter(x=>!x.done_at):fbEp==='mine'?FB.filter(x=>m.includes(x.ep)):FB.filter(x=>x.ep===fbEp);
  const groups=[];EP.forEach(e=>Object.keys(FSTAGE).forEach(k=>{const it=list.filter(x=>x.ep===e.n&&x.stage===k);if(it.length)groups.push({e,k,it})}));
  const pre=EP.some(e=>e.n===fbEp)?fbEp:'';
- $('v-fb').innerHTML=`<h1>피드백</h1><p class="lead">${mgr()?'회차·차수별로 올리면 편집자 페이지에 바로 보여요. 편집자가 반영하고 체크해요.':'반영한 항목은 체크해 주세요. 체크하면 PD·PM 화면에 바로 보여요.'}</p>
+ $('v-fb').innerHTML=`<h1>피드백</h1>
  ${mgr()?(fbForm?`<form class="form" id="fbf"><div class="cols">
   <label class="field">회차<select name="ep">${EP.map(e=>`<option${e.n===pre?' selected':''}>${e.n}</option>`).join('')}</select></label>
   <label class="field">차수<select name="stage">${Object.entries(FSTAGE).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></label>
@@ -397,7 +392,7 @@ $('v-fb').addEventListener('submit',async e=>{e.preventDefault();const fm=e.targ
 let guideDrawn=false;
 function drawGuide(){
  if(guideDrawn)return;guideDrawn=true;
- $('v-guide').innerHTML=`<h1>편집 가이드</h1><p class="lead">이마트24 &lt;올데이 하이라이브&gt; 시즌2 편집 기준이에요.</p>
+ $('v-guide').innerHTML=`<h1>편집 가이드</h1>
  ${mustBox()}
  <div class="callout"><b>시즌2 컨셉</b><ul>${G.concept.map(x=>`<li>${x}</li>`).join('')}</ul></div>
  <h2>가이드</h2>${G.sections.map(s=>`<details class="tg2"${s.open?' open':''}><summary>${s.t}</summary><div>${s.h}</div></details>`).join('')}`;
@@ -407,12 +402,11 @@ function drawGuide(){
 function drawFiles(){
  const row=x=>`<div class="lk"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>${x.id&&mgr()?`<button type="button" class="btn sm txt warn sp" data-ldel="${x.id}">지우기</button>`:''}</div>`;
  const com=LK.filter(x=>x.ep==='공통'),by=EP.map(e=>[e.n,LK.filter(x=>x.ep===e.n)]).filter(x=>x[1].length);
- $('v-files').innerHTML=`<h1>자료</h1><p class="lead">기획안, 촬영본, 디자인 소스, 구성안 링크를 모아 두는 곳이에요.</p>
+ $('v-files').innerHTML=`<h1>자료</h1>
  ${mgr()?`<form class="form" id="lkf"><div class="cols two"><label class="field">어디에<select name="ep"><option>공통</option>${EP.map(e=>`<option>${e.n}</option>`).join('')}</select></label>
   <label class="field">이름<input name="label" required maxlength="60" placeholder="예: 3화 기획안, 디자인 소스 폴더"></label></div>
   <label class="field">주소<input name="url" required type="url" placeholder="https://"></label><div class="row"><button class="btn pri">링크 추가</button></div></form>`:''}
  <h2>공통</h2><div>${[...com,...G.files].map(row).join('')}</div>
- ${com.length?'':'<p class="dim small">폰트·자막 템플릿·로고 같은 시즌2 디자인 소스는 확정되면 여기에 올라와요.</p>'}
  <h2>회차별</h2>${by.length?by.map(([n,l])=>`<h3>${n}</h3><div>${l.map(row).join('')}</div>`).join(''):'<p class="empty">아직 올라온 회차 자료가 없어요.</p>'}`;
 }
 $('v-files').addEventListener('submit',async e=>{e.preventDefault();const fm=e.target;if(await act('link_add',{ep:fm.ep.value,label:fm.label.value.trim(),url:fm.url.value.trim()},'링크를 추가했어요'))drawFiles()});
@@ -421,13 +415,12 @@ $('v-files').addEventListener('click',e=>{const b=e.target.closest('[data-ldel]'
 // ───── 계정 (PD·PM) ─────
 let acDel=null;
 function drawAcct(){
- $('v-acct').innerHTML=`<h1>편집자 계정</h1><p class="lead">편집자마다 이름과 비밀번호를 만들어 주면 편집자 페이지에 로그인할 수 있어요. 이름은 일정표 담당자 이름과 똑같이 적어야 맡은 회차가 연결돼요.</p>
- <form class="form" id="acf"><div class="cols two"><label class="field">이름<input name="name" required maxlength="20" autocomplete="off" list="acn"><datalist id="acn">${(people||[]).filter(n=>!AC.some(a=>a.name===n)).map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
+ $('v-acct').innerHTML=`<h1>편집자 계정</h1>
+ <form class="form" id="acf"><div class="cols two"><label class="field">이름 (일정표 담당자 이름과 똑같이)<input name="name" required maxlength="20" autocomplete="off" list="acn"><datalist id="acn">${(people||[]).filter(n=>!AC.some(a=>a.name===n)).map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
   <label class="field">비밀번호 (4자 이상)<input name="password" type="password" required minlength="4" maxlength="100" autocomplete="new-password"></label></div>
   <div class="row"><button class="btn pri">계정 만들기</button></div></form>
  <h2>만든 계정</h2>${AC.length?`<table class="nt"><thead><tr><th>이름</th><th>만든 날</th><th>맡은 회차</th><th></th></tr></thead><tbody>${AC.map(a=>`<tr><th>${ptag(a.name)}</th><td>${md(a.created_at.slice(0,10))}</td><td>${EP.filter(e=>ROLES.some(([k])=>(A[e.n]||{})[k]===a.name)).map(e=>e.n).join(', ')||'<span class="dim">없음</span>'}</td>
-  <td style="white-space:nowrap">${acDel===a.id?`<input type="password" placeholder="새 비밀번호" aria-label="${esc(a.name)} 새 비밀번호" minlength="4" autocomplete="new-password" data-npw="${a.id}" style="height:28px;border:1px solid #37352f33;border-radius:6px;padding:0 8px;width:140px"> <button type="button" class="btn sm" data-setpw="${a.id}">바꾸기</button>`:`<button type="button" class="btn sm txt" data-pw="${a.id}">비밀번호 바꾸기</button>`}<button type="button" class="btn sm txt warn" data-adel="${a.id}">${delArm==='a'+a.id?'정말 지우기':'지우기'}</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">아직 만든 계정이 없어요.</p>'}
- <p class="dim small">유정PD·김다운PM·이찬영은 지금 쓰는 계정으로 그대로 로그인해요.</p>`;
+  <td style="white-space:nowrap">${acDel===a.id?`<input type="password" placeholder="새 비밀번호" aria-label="${esc(a.name)} 새 비밀번호" minlength="4" autocomplete="new-password" data-npw="${a.id}" style="height:28px;border:1px solid #37352f33;border-radius:6px;padding:0 8px;width:140px"> <button type="button" class="btn sm" data-setpw="${a.id}">바꾸기</button>`:`<button type="button" class="btn sm txt" data-pw="${a.id}">비밀번호 바꾸기</button>`}<button type="button" class="btn sm txt warn" data-adel="${a.id}">${delArm==='a'+a.id?'정말 지우기':'지우기'}</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">아직 만든 계정이 없어요.</p>'}`;
 }
 if(PAGE==='dash')$('v-acct').addEventListener('submit',async e=>{e.preventDefault();const fm=e.target,name=fm.name.value.trim();if(await act('acct_add',{name,password:fm.password.value},`${name} 계정을 만들었어요`))drawAcct()});
 if(PAGE==='dash')$('v-acct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
