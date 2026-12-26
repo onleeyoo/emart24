@@ -116,8 +116,7 @@ h1.pt{margin:0 0 10px}.pm{margin-bottom:24px}
 .hdl svg{width:10px;height:16px;stroke:var(--mute);stroke-width:2.2;stroke-linecap:round}
 .k-h .hdl{top:5px}.bk:hover .hdl,.bk:focus-within .hdl,.hdl:focus-visible,.hdl[aria-expanded=true]{opacity:1}.hdl:hover{background:#37352f14}
 .bk:before{content:"";position:absolute;left:0;right:0;height:3px;border-radius:2px;background:#2383e2;display:none}.bk.da:before{display:block;top:-2px}.bk.db:before{display:block;bottom:-2px}.bk.mv{opacity:.4}
-.pe{margin-top:8px}.pe .btn{display:inline-flex;align-items:center;gap:6px;padding:0 6px}.pe svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round}
-#pend{min-height:28vh;cursor:text}
+#pend{min-height:45vh;cursor:text}
 .pop button.on{background:var(--off)}.pop button.bad{color:var(--red)}
 #lb{padding:0;background:none;width:auto;max-width:none;max-height:none;overflow:visible}#lb::backdrop{background:#000c}#lb img{display:block;max-width:94vw;max-height:88vh;border-radius:4px}#lb .btn{position:fixed;top:16px;right:16px}
 @media(max-width:900px){.hdl{position:static;order:9;opacity:.6;width:32px;height:30px;flex:none;margin-right:-6px}.bk{padding:4px 0}.tabs button{height:44px}.pills button{height:36px}.bk.pin{padding-left:6px}}
