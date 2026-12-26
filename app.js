@@ -154,21 +154,28 @@ let checking=!!tok;
 const keep=t=>{tok=t;try{t?localStorage.setItem('em24_s',t):localStorage.removeItem('em24_s')}catch(e){}};
 let sayT;const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(bad?' bad':'');clearTimeout(sayT);if(t!=='저장 중')sayT=setTimeout(()=>$('msg').textContent='',bad?7000:3500)};
 // 읽기와 쓰기 모두 emart24 함수(로그인)를 거친다
-async function call(a,body={}){
- const r=await fetch(API+'/functions/v1/emart24',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a,t:tok,...body})});
+async function call(a,body={},keepalive=false){
+ const r=await fetch(API+'/functions/v1/emart24',{method:'POST',keepalive,headers:{'Content-Type':'application/json'},body:JSON.stringify({a,t:tok,...body})});
  const j=await r.json().catch(()=>({}));if(r.ok)return j;
  throw Object.assign(Error(r.status===401&&a!=='login'?'auth':'save'),{text:j.error,status:r.status});
 }
 const redraw=()=>{const sx=box.scrollLeft;drawGantt();drawLists();box.scrollLeft=sx;draw()};
-const fail=e=>{if(e.message==='auth'){logout('로그인이 풀렸어요. 다시 로그인해 주세요')}else say(e.text||'저장하지 못했어요. 잠시 후 다시 해 주세요',1)};
+// 로그인이 풀려도 쓰던 피드백은 다시 로그인하면 이어서 저장한다
+let stash=null;
+const fail=e=>{if(e.message==='auth'){stash=me&&{name:me.name,l:FB.filter(x=>dirty.has(x.id))};logout('로그인이 풀렸어요. 다시 로그인해 주세요')}else say(e.text||'저장하지 못했어요. 잠시 후 다시 해 주세요',1)};
 // 저장 요청을 보내고, 되면 받아온 내용으로 화면을 다시 그린다
 async function act(a,body,done){say('저장 중');try{const j=await call(a,body);if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;draw();say(done||'저장했어요');return true}catch(e){fail(e);return false}}
-function setData(d){FB=d.feedback||[];LK=d.links||[];DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);loaded=true}
+// 아직 저장 안 된 피드백 줄은 받아온 것보다 화면에 있는 것이 우선이다
+let URLS={},DONEUP={};const dirty=new Set(),gone=new Set(),busy=new Set();
+const todos=()=>FB.filter(x=>x.kind==='todo'&&x.body.trim());
+function setData(d){const hold=new Map(FB.filter(x=>x.ghost||x.up||dirty.has(x.id)||busy.has(x.id)).map(x=>[x.id,x]));
+ FB=(d.feedback||[]).filter(x=>!hold.has(x.id)&&!gone.has(x.id)&&!busy.has(x.id)).concat([...hold.values()]);
+ Object.entries(d.img||{}).forEach(([p,u])=>{if(!URLS[p]||Date.now()-URLS[p].at>36e5)URLS[p]={u,at:Date.now()}});LK=d.links||[];DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);loaded=true}
 // 저장된 담당자와 날짜. 막대를 끌거나 담당자를 고르는 중이면 건드리지 않는다
 function setPlan(p){if(!p||dr||!pop.hidden||!ed.hidden)return;
  A={};p.assign.forEach(x=>(A[x.ep]=A[x.ep]||{})[x.role]=x.name);X={};p.dates.forEach(x=>(X[x.ep]=X[x.ep]||{})[x.stage]={s:x.s,d:x.d});applyDates();redraw()}
-const enter=j=>{checking=false;me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;if(!mgr())gEd=null;setGuide(j.guide);setPlan(j.plan);setEdit(me.dates&&PAGE==='dash');draw()};
-function logout(t){keep(null);me=null;people=null;FB=[];LK=[];DV={};AC=[];loaded=false;setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
+const enter=j=>{checking=false;me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(stash&&stash.name===j.name){FB=stash.l;FB.forEach(x=>dirty.add(x.id));sched()}stash=null;if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;if(!mgr())gEd=null;setGuide(j.guide);setPlan(j.plan);setEdit(me.dates&&PAGE==='dash');draw()};
+function logout(t){dirty.clear();gone.clear();hist=[];redo=[];P=null;fbEp=null;URLS={};keep(null);me=null;people=null;FB=[];LK=[];DV={};AC=[];loaded=false;setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
 async function session(){
  if(!tok)return false;
  try{enter(await call('me'));return true}
@@ -310,7 +317,7 @@ $('vw').onclick=e=>{const b=e.target.closest('button');if(!b)return;closePop();c
 
 // ───── 화면 전환 ─────
 let tab=(location.hash||'').slice(1);if(!NAV.some(x=>x[0]===tab))tab='home';
-let fbEp=null,fbForm=false,planSeen=false;
+let fbEp=null,planSeen=false;
 // 두 페이지 모두 로그인해야 보인다. 대시보드는 PD·PM만
 function gate(){
  if(PAGE==='dash'){
@@ -334,17 +341,17 @@ function draw(){
  if(g)return;
  ({home:PAGE==='dash'?drawDash:drawMine,fb:drawFb,guide:drawGuide,files:drawFiles,acct:drawAcct,plan:()=>{if(!planSeen){planSeen=true;if(today>S+3)go(today-3)}}})[tab]();
 }
-function show(t){closeEd();tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}draw();scrollTo(0,0)}
+function show(t){closeEd();closeMenu();flush();tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}draw();scrollTo(0,0)}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-login]'))return login();
- if(e.target.closest('[data-logout]'))return logout();
- const g=e.target.closest('[data-go]');if(g){if(g.dataset.ep)fbEp=g.dataset.ep;show(g.dataset.go)}
+ if(e.target.closest('[data-logout]')){flush(true);return logout()}
+ const g=e.target.closest('[data-go]');if(g){if(g.dataset.ep){fbEp=g.dataset.ep;delete fbSt[fbEp]}show(g.dataset.go)}
 });
 
 // ───── 공통 계산 ─────
 const mineEps=()=>me?EP.filter(e=>ROLES.some(([k])=>(A[e.n]||{})[k]===me.name)).map(e=>e.n):[];
-const openFb=()=>{const m=mgr()?null:mineEps();return FB.filter(x=>!x.done_at&&(!m||m.includes(x.ep)))};
+const openFb=()=>{const m=mgr()?null:mineEps();return todos().filter(x=>!x.done_at&&(!m||m.includes(x.ep)))};
 const stagesOf=e=>DSTAGE.filter(k=>e[k]);
 const dv=(e,k)=>DV[e.n+'|'+k];
 const lateOf=e=>stagesOf(e).filter(k=>D(e[k])<today&&!dv(e,k));
@@ -356,7 +363,7 @@ function drawDash(){
  $('v-home').innerHTML=`<h1>이마트24 시즌2 현황</h1>
  <h2>회차별 현황</h2>
  <div class="scroll"><table class="nt nw"><thead><tr><th>회차</th>${th('who','컷')}${th('who','후반')}${th('date','지금 단계')}${th('check','전달')}${th('fb','피드백')}${th('date','발행')}</tr></thead><tbody>
- ${EP.map((e,i)=>{const l=lateOf(e),n=nextOf(e),fb=FB.filter(x=>x.ep===e.n),op=fb.filter(x=>!x.done_at).length,st=stagesOf(e);
+ ${EP.map((e,i)=>{const l=lateOf(e),n=nextOf(e),fb=todos().filter(x=>x.ep===e.n),op=fb.filter(x=>!x.done_at).length,st=stagesOf(e);
   // 촬영이 끝나고 종편(후반 마지막 차수)이 아직인, 진행 중인 회차만 연노랑으로 깐다
   const pre=D(e.shoot)>=today,fin=D(e.pub)<today||!!dv(e,st.filter(k=>k.startsWith('post')).pop());
   const now=pre?'촬영전':D(e.pub)<today?'<span class="dim">발행 완료</span>':l.length?`<span class="bad">${LABEL(e,l[0])} 늦음 (${md(e[l[0]])})</span>`:n?`${LABEL(e,n)} ${full(e[n])} <span class="dim">${dd(e[n])}</span>`:'<span class="dim">전달 끝, 발행 대기</span>';
@@ -375,7 +382,7 @@ function drawMine(){
  const eps=EP.filter(e=>mineEps().includes(e.n));
  $('v-home').innerHTML=`<h1>${esc(me.name)}님 작업</h1>${eps.length?'':'<p class="empty">아직 맡은 회차가 없어요.</p>'}
  ${mustBox()}
- ${eps.map(e=>{const a=A[e.n]||{},r=ROLES.filter(([k])=>a[k]===me.name).map(x=>x[1]).join('·'),fo=FB.filter(x=>x.ep===e.n&&!x.done_at).length,lk=LK.filter(x=>x.ep===e.n);
+ ${eps.map(e=>{const a=A[e.n]||{},r=ROLES.filter(([k])=>a[k]===me.name).map(x=>x[1]).join('·'),fo=todos().filter(x=>x.ep===e.n&&!x.done_at).length,lk=LK.filter(x=>x.ep===e.n);
   return `<div class="job"><header><b>${e.n}</b><span class="tg">${r}</span><span class="sp">발행 ${full(e.pub)}${fo?` · <a href="#fb" data-go="fb" data-ep="${e.n}">피드백 ${fo}건</a>`:''}</span></header>
   ${stagesOf(e).map(k=>{const mineSt=a[roleOf(k)]===me.name||mgr(),v=dv(e,k),key=e.n+'|'+k,late=!v&&D(e[k])<today;
    return `<div class="st${v?' done':''}"><span><b>${LABEL(e,k)}</b></span><span>${full(e[k])}</span><span class="${late?'bad':'dim'}">${v?'':dd(e[k])}</span><div class="act">${
@@ -394,40 +401,250 @@ $('v-home').addEventListener('click',e=>{const b=e.target.closest('button');if(!
  else if(d.undo){const [ep,stage]=d.undo.split('|');act('deliver',{ep,stage,on:false},'전달 표시를 취소했어요')}});
 $('v-home').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.url&&!e.isComposing)$('v-home').querySelector('[data-send]').click()});
 
-// ───── 피드백 ─────
-let delArm=null;
+// ───── 피드백: 회차·차수마다 한 페이지, 한 줄이 한 블록 ─────
+// 블록 kind: todo 체크할 피드백, text 글, h 제목, img 사진(body는 캡션)
+const IPH='<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.75" width="12" height="10.5" rx="1.5"/><circle cx="5.5" cy="6.25" r="1.1"/><path d="M2.5 11.5l3.25-3 2.25 2 3-3.25 2.75 2.75"/></svg>';
+const FT={todo:'체크할 피드백',text:'글',h:'제목',img:'사진'},BMAX=2000;
+const fname=(e,k)=>k==='short'?'숏폼':LABEL(e,k);
+const fstages=e=>Object.keys(FSTAGE).filter(k=>(k==='short'?e.s.length:e[k])||FB.some(x=>x.ep===e.n&&x.stage===k));
+const blocks=(ep,st)=>FB.filter(x=>x.ep===ep&&x.stage===st).sort((a,b)=>a.pos-b.pos||a.id-b.id);
+const byId=id=>FB.find(x=>x.id===+id);
+const isEp=()=>EP.find(e=>e.n===fbEp);
+let fbSt={},P=null,fbLast=null;try{fbLast=JSON.parse(localStorage.getItem('em24_fb'))}catch(e){} // P: 지금 쓰고 있는 페이지 {ep,stage}
+// 처음 열 차수: 안 끝난 피드백이 있는 차수, 없으면 가장 최근에 쓴 차수, 그것도 없으면 다음 마감 차수
+function stageOf(e){const l=fstages(e);if(l.includes(fbSt[e.n]))return fbSt[e.n];
+ const has=t=>l.filter(k=>t.some(x=>x.ep===e.n&&x.stage===k)).pop();
+ return has(todos().filter(x=>!x.done_at))||has(FB.filter(x=>!x.ghost))||(l.includes(nextOf(e))?nextOf(e):l[0])}
+const rich=t=>{const m=/^(\s*[\[(]?\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-~–]\s*\d{1,2}:\d{2}(?::\d{2})?)?[\])]?)([\s\S]*)$/.exec(t);
+ const l=s=>s.split(/(https?:\/\/[^\s<>"']+)/).map((v,i)=>i%2?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)).join('');
+ return m?`<code>${esc(m[1])}</code>${l(m[2])}`:l(t)};
+const srcOf=x=>x.blob||(URLS[x.img]||{}).u||'';
+function blk(x,w){
+ const tx=w?`<div class="tx" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="${FT[x.kind]}${x.kind==='img'?' 캡션':''}" data-ph="${{todo:'피드백 쓰기',text:'글 쓰기',h:'제목',img:'캡션'}[x.kind]}">${rich(x.body)}</div>`
+  :x.body?`<div class="tx">${rich(x.body)}</div>`:'';
+ const tag=x.kind==='todo'?(w?`<button type="button" class="tg ${SRC[x.src]||'s-in'}" data-src aria-haspopup="dialog" aria-label="누구 피드백: ${esc(x.src)}">${esc(x.src)}</button>`:`<span class="tg ${SRC[x.src]||'s-in'}">${esc(x.src)}</span>`):'';
+ return `<div class="bk k-${x.kind}${x.kind==='todo'&&x.done_at?' done':''}${x.pin&&!x.done_at?' pin':''}${x.up?' up':''}" data-id="${x.id}">${w?'<button type="button" class="hdl" aria-label="줄 메뉴" aria-haspopup="dialog"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M3 3.5h.01M7 3.5h.01M3 8h.01M7 8h.01M3 12.5h.01M7 12.5h.01"/></svg></button>':''}${
+  x.kind==='todo'?`<input type="checkbox" data-done ${x.done_at?'checked':''} aria-label="반영 완료">`:''}${
+  x.kind==='img'?`<div class="fig"><button type="button" class="zm" data-zoom aria-label="사진 크게 보기"><img src="${esc(srcOf(x))}" alt="${esc(x.body)}" draggable="false"></button>${tx}</div>`:`${x.pin&&x.kind==='todo'?'<b class="star">중요</b>':''}${tx}`}${
+  x.kind==='todo'&&x.done_at?`<span class="by">${esc(x.done_by)} 반영</span>`:''}${tag}</div>`}
 function drawFb(){
- const m=mineEps(),hasMine=!mgr()&&m.length;
- if(fbEp===null)fbEp=hasMine?'mine':'open';
- const cnt=n=>FB.filter(x=>x.ep===n&&!x.done_at).length;
- const list=fbEp==='open'?FB.filter(x=>!x.done_at):fbEp==='mine'?FB.filter(x=>m.includes(x.ep)):FB.filter(x=>x.ep===fbEp);
- const groups=[];EP.forEach(e=>Object.keys(FSTAGE).forEach(k=>{const it=list.filter(x=>x.ep===e.n&&x.stage===k);if(it.length)groups.push({e,k,it})}));
- const pre=EP.some(e=>e.n===fbEp)?fbEp:'';
- $('v-fb').innerHTML=`<h1>피드백</h1>
- ${mgr()?(fbForm?`<form class="form" id="fbf"><div class="cols">
-  <label class="field">회차<select name="ep">${EP.map(e=>`<option${e.n===pre?' selected':''}>${e.n}</option>`).join('')}</select></label>
-  <label class="field">차수<select name="stage">${Object.entries(FSTAGE).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></label>
-  <label class="field">누구 피드백<select name="src">${Object.keys(SRC).map(s=>`<option>${s}</option>`).join('')}</select></label></div>
-  <label class="field">내용 (한 줄에 하나씩. 줄 앞에 03:25처럼 타임코드를 쓰면 따로 표시돼요)<textarea name="body" required placeholder="03:25 제품명 자막 띄어쓰기 수정&#10;07:10 BGM 볼륨 조금 낮추기"></textarea></label>
-  <div class="row"><button type="button" class="btn" data-fbform="0">취소</button><button class="btn pri">올리기</button></div></form>`
-  :'<button type="button" class="btn pri" data-fbform="1">피드백 올리기</button>'):''}
- <div class="pills" role="group" aria-label="회차 고르기">${hasMine?`<button type="button" data-f="mine" aria-pressed="${fbEp==='mine'}">내 회차</button>`:''}<button type="button" data-f="open" aria-pressed="${fbEp==='open'}">안 끝난 것<i>${FB.filter(x=>!x.done_at).length||''}</i></button>${EP.map(e=>`<button type="button" data-f="${e.n}" aria-pressed="${fbEp===e.n}">${e.n}<i>${cnt(e.n)||''}</i></button>`).join('')}</div>
- ${groups.length?groups.map(({e,k,it})=>`<div class="fbg"><h3>${e.n} ${FSTAGE[k]} <small>${it.filter(x=>!x.done_at).length?it.filter(x=>!x.done_at).length+'건 남음':'모두 반영'} · ${ptag((A[e.n]||{})[k==='short'?'post':roleOf(k)])}</small></h3>
-  ${it.sort((a,b)=>b.pin-a.pin||a.id-b.id).map(x=>`<div class="fb${x.done_at?' done':''}${x.pin&&!x.done_at?' pin':''}"><input type="checkbox" data-done="${x.id}" ${x.done_at?'checked':''} aria-label="반영 완료">
-   <div class="tx"><span>${x.tc?`<code>${esc(x.tc)}</code>`:''}${x.pin?'<b class="star">중요 </b>':''}${esc(x.body)}</span><span class="meta"><span class="tg ${SRC[x.src]||'s-in'}" style="height:18px;font-size:12px">${esc(x.src)}</span> ${esc(x.author)} · ${md(x.created_at.slice(0,10))}${x.done_at?` · ${esc(x.done_by)} 반영`:''}</span></div>
-   <div class="ops">${mgr()?`<button type="button" class="btn sm txt" data-pin="${x.id}" aria-pressed="${!!x.pin}">${x.pin?'중요 해제':'중요'}</button><button type="button" class="btn sm txt warn" data-del="${x.id}">${delArm===x.id?'정말 지우기':'지우기'}</button>`:''}</div></div>`).join('')}</div>`).join('')
-  :`<p class="empty">${fbEp==='open'?'안 끝난 피드백이 없어요.':fbEp==='mine'?'맡은 회차에 올라온 피드백이 아직 없어요.':'이 회차에 올라온 피드백이 아직 없어요.'}</p>`}`;
+ const m=mineEps(),hasMine=!mgr()&&m.length,ops=todos().filter(x=>!x.done_at);
+ // 글을 쓰는 중에는 다시 그리지 않는다
+ if(P&&$('pg')&&$('pg').contains(document.activeElement)&&document.activeElement.isContentEditable)return;
+ closeMenu();
+ if(fbEp===null&&mgr()&&fbLast&&EP.some(e=>e.n===fbLast[0])){fbEp=fbLast[0];fbSt[fbEp]=fbLast[1]}
+ if(fbEp===null)fbEp=mgr()?(EP.find(e=>D(e.pub)>=today)||EP[0]).n:hasMine?'mine':'open';
+ const e=isEp(),st=e&&stageOf(e),w=!!e&&mgr(),cnt=(n,k)=>ops.filter(x=>x.ep===n&&(!k||x.stage===k)).length;
+ P=w?{ep:e.n,stage:st}:null;if(P)try{localStorage.setItem('em24_fb',JSON.stringify(fbLast=[e.n,st]))}catch(x){}
+ const head=(g,k)=>ptag((A[g.n]||{})[k==='short'?'post':roleOf(k)]);
+ let body='';
+ if(e)body=`<div class="tabs" role="group" aria-label="차수 고르기">${fstages(e).map(k=>`<button type="button" data-s="${k}" aria-pressed="${k===st}">${fname(e,k)}<i>${cnt(e.n,k)||''}</i></button>`).join('')}</div>
+  <h1 class="pt">${e.n} ${fname(e,st)}</h1><div class="pm">${head(e,st)}</div>
+  ${w?`<div id="pg"></div><div class="pe"><button type="button" class="btn txt sm" data-photo>${IPH}사진 넣기</button><input type="file" id="pf" accept="image/*" multiple hidden></div><div id="pend"></div>`:view1(blocks(e.n,st))||'<p class="empty">아직 올라온 피드백이 없어요.</p>'}`;
+ else{const gs=[];EP.forEach(g=>{if(fbEp==='mine'&&!m.includes(g.n))return;fstages(g).forEach(k=>{const h=view1(fbEp==='open'?openOnly(blocks(g.n,k)):blocks(g.n,k));if(h)gs.push(`<section class="fbg"><h2><button type="button" data-f="${g.n}" data-s="${k}">${g.n} ${fname(g,k)}</button>${head(g,k)}</h2>${h}</section>`)})});
+  body=gs.join('')||`<p class="empty">${fbEp==='open'?'안 끝난 피드백이 없어요.':'맡은 회차에 올라온 피드백이 아직 없어요.'}</p>`}
+ $('v-fb').innerHTML=`<div class="pills" role="group" aria-label="회차 고르기">${hasMine?`<button type="button" data-f="mine" aria-pressed="${fbEp==='mine'}">내 회차</button>`:''}<button type="button" data-f="open" aria-pressed="${fbEp==='open'}">안 끝난 것<i>${ops.length||''}</i></button>${EP.map(g=>`<button type="button" data-f="${g.n}" aria-pressed="${fbEp===g.n}">${g.n}<i>${cnt(g.n)||''}</i></button>`).join('')}</div>${body}`;
+ if(P)paint();
 }
-const TC=/^\s*[\[(]?(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-~–]\s*\d{1,2}:\d{2}(?::\d{2})?)?)[\])]?[\s.:,-]*(.+)$/;
-$('v-fb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.fbform){fbForm=d.fbform==='1';drawFb();if(fbForm)$('fbf').body.focus()}
- else if(d.f){fbEp=d.f;drawFb()}
- else if(d.pin){const x=FB.find(v=>v.id==d.pin);act('fb_pin',{id:x.id,pin:!x.pin},x.pin?'중요 표시를 뺐어요':'중요로 표시했어요')}
- else if(d.del){if(delArm!=d.del){delArm=+d.del;drawFb();setTimeout(()=>{if(delArm==d.del){delArm=null;if(tab==='fb')drawFb()}},4000);return}delArm=null;act('fb_del',{id:+d.del},'지웠어요')}});
-$('v-fb').addEventListener('change',e=>{const c=e.target.closest('[data-done]');if(c)act('fb_done',{id:+c.dataset.done,done:c.checked},c.checked?'반영 완료로 표시했어요':'다시 열었어요')});
-$('v-fb').addEventListener('submit',async e=>{e.preventDefault();const fm=e.target,items=fm.body.value.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const m=TC.exec(s);return m?{tc:m[1].replace(/\s+/g,''),body:m[2]}:{body:s.replace(/^[-•*]\s*/,'')}});
- if(!items.length)return;const ep=fm.ep.value;
- if(await act('fb_add',{ep,stage:fm.stage.value,src:fm.src.value,items},`${ep} 피드백 ${items.length}건 올렸어요`)){fbForm=false;fbEp=ep;drawFb()}});
+// 쓰는 동안 옆 목록과 위쪽 버튼의 남은 개수만 고친다
+function counts(){if(tab!=='fb'||!me)return;const o=todos().filter(x=>!x.done_at),n=(l,b)=>{const i=b&&b.querySelector('i');if(i)i.textContent=l.length||''};
+ n(openFb(),document.querySelector('#nav [data-v=fb]'));
+ V.querySelectorAll('.pills [data-f]').forEach(b=>n(b.dataset.f==='open'?o:o.filter(x=>x.ep===b.dataset.f),b));
+ V.querySelectorAll('.tabs [data-s]').forEach(b=>n(o.filter(x=>x.ep===fbEp&&x.stage===b.dataset.s),b))}
+const view1=l=>l.filter(x=>x.kind==='img'?x.img:x.body.trim()).map(x=>blk(x)).join('');
+// 안 끝난 피드백과 그 아래 붙은 사진·글만 남긴다
+const openOnly=l=>{let on=false;return l.filter(x=>{if(x.kind==='todo')on=!x.done_at&&!!x.body.trim();else if(x.kind==='h')on=false;return on})};
+
+// ── 쓰기 ──
+const list=()=>P?blocks(P.ep,P.stage):[];
+const elOf=id=>$('pg')&&$('pg').querySelector(`[data-id="${id}"]`), txOf=id=>elOf(id)?.querySelector('.tx');
+const textOf=t=>t.textContent.replace(/\n$/,'');
+let lastId=0;
+const mk=o=>({id:lastId=Math.max(lastId+1,Date.now()*1000+Math.floor(Math.random()*1000)),...P,src:'내부',kind:'todo',body:'',pin:false,img:null,author:me.name,created_at:new Date().toISOString(),done_by:null,done_at:null,pos:0,...o});
+// 바뀐 블록만 다시 만들어서 사진이 깜빡이지 않게 한다
+function paint(id,at){
+ if(!list().length)FB.push(mk({ghost:true,pos:1}));
+ const old=new Map([...$('pg').children].map(n=>[+n.dataset.id,n]));
+ $('pg').replaceChildren(...list().map(x=>{const h=blk(x,1);let n=old.get(x.id);
+  if(!n||n._h!==h||textOf(n.querySelector('.tx'))!==x.body){const t=document.createElement('template');t.innerHTML=h;n=t.content.firstChild;n._h=h}return n}));
+ if(id)putCaret(id,at);
+}
+function putCaret(id,at=0){const t=txOf(id);if(!t)return;t.focus({preventScroll:true});
+ let n=at<0?Infinity:at;const r=document.createRange(),k=document.createTreeWalker(t,NodeFilter.SHOW_TEXT);let c,l=null;
+ while(c=k.nextNode()){l=c;if(n<=c.length)break;n-=c.length}
+ l?r.setStart(l,Math.min(n,l.length)):r.setStart(t,0);r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r);
+ t.scrollIntoView({block:'nearest'})}
+function offs(t){const s=getSelection();if(!s.rangeCount)return[0,0];const r=s.getRangeAt(0),q=document.createRange();q.selectNodeContents(t);q.setEnd(r.startContainer,r.startOffset);const a=q.toString().length;return[a,a+r.toString().length]}
+// i번째 앞에 끼울 위치값. 틈이 너무 좁아지면 전부 다시 매긴다
+function slot(l,i){const a=l[i-1],b=l[i];if(!a&&!b)return 1;if(!b)return a.pos+1;if(!a)return b.pos-1;
+ if(b.pos-a.pos>1e-6)return(a.pos+b.pos)/2;l.forEach((x,j)=>{x.pos=j<i?j:j+1;touch(x)});return i}
+function add(i,o){const x=mk({...o});x.pos=slot(list(),i);FB.push(x);if(!x.up)touch(x);return x}
+function drop(x){FB=FB.filter(v=>v!==x);dirty.delete(x.id);if(!x.ghost)gone.add(x.id);sched()}
+function touch(x){delete x.ghost;dirty.add(x.id);sched()}
+
+// 되돌리기: 페이지 통째로 기억한다
+let hist=[],redo=[],typed={};
+const shot=()=>({p:P,l:list().map(x=>({...x})),f:+(document.activeElement.closest?.('.bk')||{dataset:{}}).dataset.id||0});
+const snap=()=>{hist.push(shot());if(hist.length>80)hist.shift();redo=[];typed={}};
+function undo(from,to){let s;while((s=from.pop())&&(s.p.ep!==P.ep||s.p.stage!==P.stage));if(!s)return;
+ to.push(shot());typed={};const keep=new Set(s.l.map(x=>x.id));list().filter(x=>!keep.has(x.id)).forEach(drop);
+ s.l.forEach(o=>{const x=byId(o.id);
+  if(!x){if(DONEUP[o.id]){o.img=DONEUP[o.id];delete o.up}gone.delete(o.id);FB.push(o);if(!o.ghost&&!o.up)touch(o)}
+  else if(['kind','body','src','pin','pos'].some(k=>x[k]!==o[k])){Object.assign(x,{kind:o.kind,body:o.body,src:o.src,pin:o.pin,pos:o.pos});touch(x)}});
+ const f=byId(s.f)?s.f:list()[0]?.id;paint(f,-1)}
+
+// 저장: 바뀐 블록만 모아서 보낸다. 실패하면 남겨 두고 다시 보낸다
+let svT,svP=null,svBad=0;
+const sched=(ms=700)=>{clearTimeout(svT);svT=setTimeout(flush,ms)};
+function flush(ka){
+ clearTimeout(svT);ka=ka===true;
+ if(svP&&!ka)return svP.then(ok=>ok&&(dirty.size||gone.size)?flush():ok);
+ const rows=FB.filter(x=>dirty.has(x.id)&&(x.kind!=='img'||x.img)).slice(0,200),del=[...gone].slice(0,200);
+ if(!rows.length&&!del.length)return Promise.resolve(true);
+ rows.forEach(x=>{dirty.delete(x.id);busy.add(x.id)});del.forEach(i=>{gone.delete(i);busy.add(i)});
+ const free=()=>{rows.forEach(x=>busy.delete(x.id));del.forEach(i=>busy.delete(i));if(svP===p)svP=null};
+ const p=call('fb_save',{rows:rows.map(({id,ep,stage,kind,src,body,pin,pos,img,done_at})=>({id,ep,stage,kind,src,body,pin,pos,img,done:!!done_at})),del},ka)
+  .then(()=>{free();if(svBad){svBad=0;say('저장했어요')}counts();if(dirty.size||gone.size)sched(200);return true},
+   e=>{free();rows.forEach(x=>{if(byId(x.id))dirty.add(x.id)});del.forEach(i=>{if(!byId(i))gone.add(i)});fail(e);if(e.message!=='auth'&&++svBad<8)sched(3000*svBad);return false});
+ if(!ka)svP=p;return p}
+addEventListener('pagehide',()=>flush(true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush(true)});
+addEventListener('beforeunload',e=>{if((svBad&&(dirty.size||gone.size))||FB.some(x=>x.up))e.preventDefault()});
+
+// 사진: 줄여서 JPG로 올린다. 올라가는 동안에도 자리는 바로 보인다
+let upQ=Promise.resolve();
+async function shrink(file){
+ let b=file;
+ if(file.type!=='image/gif'){
+  const u=URL.createObjectURL(file),im=new Image();im.src=u;
+  try{await im.decode()}finally{URL.revokeObjectURL(u)}
+  const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+  b=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));if(!b)throw Error('img')}
+ else if(b.size>6e6)throw Object.assign(Error('save'),{text:'GIF는 6MB까지 올릴 수 있어요'});
+ return new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.onerror=()=>j(Error('img'));f.readAsDataURL(b)})}
+function addPhotos(files,i){
+ const fs=[...files].filter(f=>f.type.startsWith('image/')||/\.(heic|heif)$/i.test(f.name));
+ if(!fs.length)return say('사진 파일만 넣을 수 있어요',1);
+ snap();let l=list();const c=l[i-1];
+ // 빈 줄에 넣으면 그 줄 자리에 들어간다
+ if(c&&c.kind!=='img'&&!c.body.trim()){i--;drop(c)}
+ fs.forEach((f,j)=>{const x=add(i+j,{kind:'img',up:true,blob:URL.createObjectURL(f)});
+  upQ=upQ.then(async()=>{
+   try{say('사진 올리는 중');const {path}=await call('img_add',{data:await shrink(f)});DONEUP[x.id]=path;URLS[path]={u:x.blob,at:Infinity};
+    const v=byId(x.id);if(v){v.img=path;delete v.up;touch(v);const n=elOf(v.id);if(n){n.classList.remove('up');n._h=blk(v,1)}}}
+   catch(e){const v=byId(x.id);if(v){v.ghost=true;drop(v);elOf(v.id)?.remove();if(P&&!list().length)paint()}
+    if(e.message==='auth')fail(e);else say(e.text||'이 사진은 올리지 못했어요. JPG나 PNG로 다시 넣어 주세요',1)}})});
+ // 사진 아래에 이어서 쓸 줄을 둔다
+ l=list();let n=l[i+fs.length];if(!n)n=add(l.length,{});paint(n.id,0)}
+
+// 줄 메뉴와 / 메뉴
+const fm=document.createElement('div');fm.className='pop';fm.hidden=true;fm.setAttribute('role','dialog');document.body.append(fm);
+let mn=null; // 열린 메뉴 {el, items, slash, i}
+function closeMenu(back){if(!mn)return;const o=mn;mn=null;fm.hidden=true;o.el.setAttribute?.('aria-expanded','false');if(back&&!o.slash)o.el.focus({preventScroll:true})}
+function openMenu(el,label,items,slash,head=''){closeMenu();mn={el,items,slash,i:0};fm.setAttribute('aria-label',label);
+ fm.innerHTML=head+items.map((o,i)=>`<button type="button" data-i="${i}" class="${o.cls||''}${slash&&!i?' on':''}">${o.t}${o.on?'<span aria-label="선택됨">✓</span>':''}</button>`).join('');fm.hidden=false;
+ if(!slash)el.setAttribute('aria-expanded','true');
+ const r=el.getBoundingClientRect(),h=fm.offsetHeight;mn.y=r.top;fm.style.left=Math.max(8,Math.min(r.left,innerWidth-208))+'px';
+ fm.style.top=Math.max(8,r.bottom+4+h>innerHeight?r.top-4-h:r.bottom+4)+'px';
+ if(!slash)fm.querySelector('button').focus({preventScroll:true})}
+fm.addEventListener('pointerdown',e=>{if(mn&&mn.slash)e.preventDefault()});
+fm.onclick=e=>{const b=e.target.closest('button');if(b&&mn){const o=mn.items[b.dataset.i];closeMenu(1);o.f()}};
+fm.onkeydown=e=>{if(e.key==='Escape')return closeMenu(1);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const l=[...fm.querySelectorAll('button')];l[(l.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:-1)+l.length)%l.length].focus()}};
+document.addEventListener('pointerdown',e=>{if(mn&&!fm.contains(e.target)&&!mn.el.contains(e.target))closeMenu()});
+addEventListener('scroll',e=>{if(mn&&e.target!==fm&&Math.abs(mn.el.getBoundingClientRect().top-mn.y)>4)closeMenu()},true);
+const turn=(x,kind)=>{x.kind=kind;if(kind!=='todo')x.pin=false;touch(x)};
+function move(x,i){const l=list().filter(v=>v!==x);snap();x.pos=slot(l,i);touch(x);paint()}
+function lineMenu(el){const x=byId(el.closest('.bk').dataset.id),l=list(),i=l.indexOf(x),go=f=>()=>{snap();f();touch(x);paint(x.id,-1)};
+ openMenu(el,'줄 메뉴',[
+  ...(x.kind==='todo'?[{t:x.pin?'중요 해제':'중요',f:go(()=>x.pin=!x.pin)}]:[]),
+  ...(x.kind==='img'?[]:['todo','text','h'].filter(k=>k!==x.kind).map(k=>({t:FT[k]+'로 바꾸기',f:go(()=>turn(x,k))}))),
+  ...(i?[{t:'위로',f:()=>move(x,i-1)}]:[]),...(i<l.length-1?[{t:'아래로',f:()=>move(x,i+1)}]:[]),
+  {t:'지우기',cls:'bad',f:()=>{snap();drop(x);const n=list()[Math.max(0,i-1)];paint(n&&n.id,-1)}}],0,`<div class="edh">${esc(x.author)} · ${md(iso(Math.floor((Date.parse(x.created_at)+9*36e5)/864e5)))}</div>`)}
+function slashMenu(x,q){const it=['todo','text','h','img'].filter(k=>!q||FT[k].replace(/ /g,'').includes(q)).map(k=>({t:FT[k],f:()=>{snap();x.body='';touch(x);if(k==='img'){paint(x.id,0);$('pf').dataset.at=x.id;$('pf').click()}else{turn(x,k);paint(x.id,0)}}}));
+ it.length?openMenu(elOf(x.id),'넣기',it,1):closeMenu()}
+
+const V=$('v-fb'),ctx=t=>{const t2=t.closest?.('#pg .tx');return t2&&{t:t2,x:byId(t2.closest('.bk').dataset.id)}};
+V.addEventListener('beforeinput',e=>{const c=ctx(e.target);if(!c)return;
+ if(e.inputType==='historyUndo'||e.inputType==='historyRedo'){e.preventDefault();return e.inputType==='historyUndo'?undo(hist,redo):undo(redo,hist)}
+ const n=Date.now();if(typed.id!==c.x.id||n-typed.at>1200)snap();typed={id:c.x.id,at:n}});
+V.addEventListener('input',e=>{const c=ctx(e.target);if(!c)return;const {t,x}=c;x.body=textOf(t).slice(0,BMAX);touch(x);t.classList.toggle('mt',!x.body);
+ const s=/^\/(\S{0,8})$/.exec(x.body);if(s&&x.kind!=='img')slashMenu(x,s[1]);else if(mn&&mn.slash)closeMenu();
+ if(e.isComposing||x.kind==='img')return;
+ const k=/^#{1,3} $/.test(x.body.replace(/\u00a0/g,' '))?'h':/^\[ ?\] $/.test(x.body.replace(/\u00a0/g,' '))?'todo':'';if(k){snap();x.body='';turn(x,k);paint(x.id,0)}});
+V.addEventListener('focusout',e=>{const c=ctx(e.target);if(!c||!c.x)return;const {t,x}=c,h=rich(x.body);if(t.innerHTML!==h)t.innerHTML=h;const n=elOf(x.id);if(n)n._h=blk(x,1);if(mn&&mn.slash)closeMenu()});
+V.addEventListener('keydown',e=>{
+ if(e.isComposing||e.keyCode===229||!P)return;const mod=e.ctrlKey||e.metaKey;
+ if(mod&&!e.altKey&&/^[zy]$/i.test(e.key)&&e.target.closest('#pg')){e.preventDefault();return e.shiftKey||/y/i.test(e.key)?undo(redo,hist):undo(hist,redo)}
+ if(e.target.matches('.zm')&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();const x=byId(e.target.closest('.bk').dataset.id),i=list().indexOf(x);snap();drop(x);const n=list()[Math.max(0,i-1)];return paint(n&&n.id,-1)}
+ const c=ctx(e.target);if(!c)return;const {t,x}=c;
+ if(mn&&mn.slash){const b=[...fm.querySelectorAll('button')];
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();mn.i=(mn.i+(e.key==='ArrowDown'?1:-1)+b.length)%b.length;return b.forEach((n,i)=>n.classList.toggle('on',i===mn.i))}
+  if(e.key==='Enter'){e.preventDefault();return b[mn.i].click()}if(e.key==='Escape')return closeMenu()}
+ const l=list(),i=l.indexOf(x),[a,z]=offs(t),b=x.body;
+ if(e.key==='Enter'&&!e.shiftKey&&!mod){e.preventDefault();snap();
+  if(!b&&x.kind!=='text'&&x.kind!=='img'){turn(x,'text');return paint(x.id,0)}
+  if(!a&&!z&&b&&x.kind!=='img'){add(i,{src:x.src,kind:x.kind});return paint(x.id,0)}
+  if(x.kind==='img'){const n=add(i+1,{});return paint(n.id,0)}
+  x.body=b.slice(0,a);touch(x);const n=add(i+1,{src:x.src,kind:x.kind==='text'?'text':'todo',body:b.slice(z)});return paint(n.id,0)}
+ if(e.key==='Backspace'&&!a&&!z&&!mod){
+  if(x.kind==='img')return;e.preventDefault();
+  if(x.kind!=='text'){snap();turn(x,'text');return paint(x.id,0)}
+  const p=l[i-1];if(!p){if(!b&&l[1]){snap();drop(x);paint(l[1].id,0)}return}
+  if(p.kind==='img'){if(b)return;snap();drop(x);return paint(p.id,-1)}
+  snap();const n=p.body.length;p.body=(p.body+b).slice(0,BMAX);touch(p);drop(x);return paint(p.id,n)}
+ if((e.key==='ArrowUp'||e.key==='ArrowDown')&&!e.shiftKey&&!mod){
+  const up=e.key==='ArrowUp',r=getSelection().getRangeAt(0).getClientRects()[0],q=t.getBoundingClientRect();
+  if(r&&b&&(up?r.top-q.top>14:q.bottom-r.bottom>14))return;
+  const n=l[i+(up?-1:1)];if(n){e.preventDefault();putCaret(n.id,Math.min(a,n.body.length))}}});
+function putText(text,c){
+ const ls=text.replace(/\r/g,'').split('\n').map(s=>s.replace(/^\s*[-•*]\s+/,'').trim()).filter(Boolean).map(s=>s.slice(0,BMAX));if(!ls.length)return;
+ if(c&&(ls.length<2||c.x.kind==='img')){document.execCommand('insertText',false,ls.join(' '));return}
+ snap();let i,src='내부',kind='todo',rest='';
+ if(c){const [a,z]=offs(c.t),b=c.x.body;i=list().indexOf(c.x)+1;src=c.x.src;if(c.x.kind==='text')kind='text';rest=b.slice(z);c.x.body=(b.slice(0,a)+ls.shift()).slice(0,BMAX);touch(c.x)}
+ else{const l=list(),e=l[l.length-1];if(e&&!e.body&&e.kind!=='img')drop(e);i=list().length}
+ let n;ls.forEach((s,j)=>n=add(i+j,{src,kind,body:s}));const at=n.body.length;n.body=(n.body+rest).slice(0,BMAX);paint(n.id,at)}
+// 줄 밖에서 붙여넣어도 맨 아래에 들어간다
+document.addEventListener('paste',e=>{if(tab!=='fb'||!P||!me||document.querySelector('dialog[open]'))return;const c=ctx(e.target);if(!c&&typing())return;
+ const d=e.clipboardData,fs=[...d.files].filter(f=>f.type.startsWith('image/')),t=d.getData('text/plain');e.preventDefault();
+ if(fs.length&&!t.trim())addPhotos(fs,c?list().indexOf(c.x)+1:list().length);else putText(t,c)});
+V.addEventListener('change',async e=>{
+ if(e.target.id==='pf'){const f=e.target,l=list(),x=byId(f.dataset.at);if(f.files.length)addPhotos(f.files,x?l.indexOf(x)+1:l.length);f.value='';delete f.dataset.at;return}
+ const c=e.target.closest('[data-done]');if(!c)return;const x=byId(c.closest('.bk').dataset.id),on=c.checked,old=[x.done_by,x.done_at];
+ const set=(a,b)=>{const v=byId(x.id);if(v){v.done_by=a;v.done_at=b}draw()};
+ if(x.ghost||!x.body.trim()){c.checked=false;return}
+ set(...(on?[me.name,new Date().toISOString()]:[null,null]));say('저장 중');
+ try{await flush();await call('fb_done',{id:x.id,done:on});say(on?'반영 완료로 표시했어요':'다시 열었어요')}catch(err){set(...old);fail(err)}});
+V.addEventListener('click',e=>{
+ const a=e.target.closest('#pg a');if(a){e.preventDefault();open(a.href,'_blank','noopener');return}
+ const b=e.target.closest('button');
+ if(!b){if(e.target.id==='pend'&&P){const l=list(),n=l[l.length-1];if(n&&!n.body&&n.kind!=='img')return putCaret(n.id);snap();paint(add(l.length,{src:n?n.src:'내부'}).id,0)}return}
+ const d=b.dataset;
+ if(d.f||d.s){flush();if(d.f)fbEp=d.f;if(d.s)fbSt[fbEp]=d.s;hist=[];redo=[];drawFb();if(d.f&&d.s)scrollTo(0,0)}
+ else if('photo' in d){delete $('pf').dataset.at;$('pf').click()}
+ else if('zoom' in d){$('lbi').src=b.querySelector('img').src;$('lb').showModal()}
+ else if('src' in d){const x=byId(b.closest('.bk').dataset.id);mn&&mn.el===b?closeMenu(1):openMenu(b,'누구 피드백',Object.keys(SRC).map(s=>({t:`<span class="tg ${SRC[s]}">${s}</span>`,on:s===x.src,f:()=>{snap();x.src=s;touch(x);paint(x.id,-1)}})))}
+ else if(b.matches('.hdl')&&!e.detail)lineMenu(b)});
+const lb=document.createElement('dialog');lb.id='lb';lb.setAttribute('aria-label','사진 크게 보기');lb.innerHTML='<img id="lbi" alt=""><button type="button" class="btn" autofocus>닫기</button>';document.body.append(lb);lb.onclick=()=>lb.close();
+// 서명 주소가 만료돼서 사진이 안 뜨면 새 주소를 한 번 받아온다
+let imT=0;V.addEventListener('error',e=>{if(e.target.tagName!=='IMG'||Date.now()-imT<6e4||!me||typing())return;imT=Date.now();URLS={};session()},true);
+
+// 줄 옮기기(손잡이 끌기)와 파일 끌어다 놓기. 들어갈 자리를 파란 선으로 보여준다
+const mark=(n,i)=>{document.querySelectorAll('.bk.da,.bk.db').forEach(v=>v.classList.remove('da','db'));if(n===null)return;const c=[...$('pg').children];if(c[i])c[i].classList.add('da');else c[c.length-1]?.classList.add('db')};
+const gap=y=>{const c=[...$('pg').children],i=c.findIndex(n=>{const r=n.getBoundingClientRect();return y<r.top+r.height/2});return i<0?c.length:i};
+let hd=null;
+V.addEventListener('pointerdown',e=>{const h=e.target.closest('.hdl');if(!h||e.button)return;e.preventDefault();hd={h,y:e.clientY,on:false,i:0,open:!!mn&&mn.el===h};h.setPointerCapture(e.pointerId)});
+V.addEventListener('pointermove',e=>{if(!hd)return;if(!hd.on&&Math.abs(e.clientY-hd.y)<5)return;if(!hd.on){hd.on=true;closeMenu();hd.h.closest('.bk').classList.add('mv')}
+ if(e.clientY<60)scrollBy(0,-12);else if(e.clientY>innerHeight-60)scrollBy(0,12);hd.i=gap(e.clientY);mark(1,hd.i)});
+const endMv=ok=>{if(!hd)return;const o=hd;hd=null;mark(null);o.h.closest('.bk')?.classList.remove('mv');if(!ok)return;
+ if(!o.on)return o.open?closeMenu(1):lineMenu(o.h);
+ const x=byId(o.h.closest('.bk').dataset.id),i=list().indexOf(x);if(o.i!==i&&o.i!==i+1)move(x,o.i>i?o.i-1:o.i)};
+V.addEventListener('pointerup',()=>endMv(true));V.addEventListener('pointercancel',()=>endMv(false));
+const hasF=e=>tab==='fb'&&P&&me&&[...e.dataTransfer.types].includes('Files');
+document.addEventListener('dragover',e=>{if(!hasF(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';mark(1,gap(e.clientY))});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget&&P&&$('pg'))mark(null)});
+document.addEventListener('drop',e=>{if(!hasF(e))return;e.preventDefault();const i=gap(e.clientY);mark(null);addPhotos(e.dataTransfer.files,i)});
 
 // ───── 편집 가이드 ─────
 // 허용한 태그만 남긴다. 저장할 때, 받아올 때, 붙여넣을 때 모두 거친다
@@ -544,7 +761,7 @@ $('v-files').addEventListener('submit',async e=>{e.preventDefault();const fm=e.t
 $('v-files').addEventListener('click',e=>{const b=e.target.closest('[data-ldel]');if(b)act('link_del',{id:+b.dataset.ldel},'링크를 지웠어요')});
 
 // ───── 계정 (PD·PM) ─────
-let acDel=null;
+let acDel=null,delArm=null;
 function drawAcct(){
  $('v-acct').innerHTML=`<h1>편집자 계정</h1>
  <form class="form" id="acf"><div class="cols two"><label class="field">이름 (일정표 담당자 이름과 똑같이)<input name="name" required maxlength="20" autocomplete="off" list="acn"><datalist id="acn">${(people||[]).filter(n=>!AC.some(a=>a.name===n)).map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
@@ -562,8 +779,8 @@ if(PAGE==='dash')$('v-acct').addEventListener('click',e=>{const b=e.target.close
 // ───── 시작 ─────
 showView();draw();
 // 입력 중이면 화면을 다시 그리지 않는다
-const typing=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)};
+const typing=()=>{const a=document.activeElement;return a&&(a.isContentEditable||(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'))};
 session();
 // 다른 사람이 바꾼 내용은 이 탭으로 돌아올 때 다시 받아온다
-document.addEventListener('visibilitychange',()=>{if(document.hidden||typing())return;if(tok)session()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||typing()||dirty.size||gone.size)return;if(tok)session()});
 })();
