@@ -91,7 +91,7 @@ input[type=checkbox]{width:16px;height:16px;margin:4px 0 0;flex:none;accent-colo
 .bk .tx code{font:500 14px/1 ui-monospace,Menlo,monospace;background:var(--off);color:var(--red);border-radius:4px;padding:3px 5px}
 .bk .tx[contenteditable] a{cursor:pointer}
 .bk .tx[data-ph]:empty:before,.bk .tx[data-ph].mt:before{content:attr(data-ph);color:#37352f59;pointer-events:none;position:absolute}
-.k-text .tx[data-ph]:not(:focus):before,.k-img .tx[data-ph]:not(:focus):before{opacity:0}.k-img:hover .tx[data-ph]:before{opacity:1}
+.k-text .tx[data-ph]:not(:focus):before,.k-img .tx[data-ph]:not(:focus):before{opacity:0}.k-img:hover .tx[data-ph]:before{opacity:1}.k-text:hover .tx[data-ph]:before,.k-text:last-child .tx[data-ph]:before,.gh .tx[data-ph]:before{opacity:1!important}
 .bk input[type=checkbox]{margin:5px 0 0;cursor:pointer}
 .bk>.tg{height:22px;margin-top:2px;flex:none;border:0;font-family:inherit}button.tg{cursor:pointer}button.tg:hover{filter:brightness(.96)}
 .bk .by{font-size:13px;color:var(--mute);flex:none}.bk .star{flex:none}
@@ -114,13 +114,10 @@ input[type=checkbox]{width:16px;height:16px;margin:4px 0 0;flex:none;accent-colo
 .cmt .btn{height:22px;padding:0 6px;font-size:12px;margin-left:auto;flex:none}.cmt .btn.pri{height:30px;padding:0 12px;font-size:13px}
 .cmi{flex:1;min-width:0;height:30px;font:400 14px/1 inherit;font-family:inherit;color:var(--ink);border:1px solid #37352f33;border-radius:6px;padding:0 10px;background:#fff}
 @media(max-width:900px){#pg .cmb{opacity:.7}.cmi{font-size:16px;height:36px}.cmt .btn.pri{height:36px}.cmb{height:28px;padding:0 6px}}
-/* 페이지 전체가 파일 놓는 자리. 줄 아래에는 체크리스트와 파일 고르기 */
-.pf{border:1.5px dashed #37352f40;border-radius:12px;padding:24px 28px 0 36px;transition:background .12s,border-color .12s}
-.fdrag .pf{border:1.5px solid #2383e2;background:#2383e212}
-.pbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:16px 0 0}.pbar .btn{display:inline-flex;align-items:center;gap:8px}.pbar span{font-size:14px;color:var(--sub);margin-left:4px}
-.pbar svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
-.bk:not(.k-text) .ckb{display:none}
-@media(max-width:900px){.ckb,.atb,.pbar span{display:none}.pf{padding:16px 12px 0}}
+/* 기획안 파일 버튼과, 파일을 끌고 왔을 때 페이지 표시 */
+.plf{display:inline-flex;align-items:center;gap:8px;margin:0 0 16px}
+.plf svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.fdrag .pf{outline:2px solid #2383e2;outline-offset:12px;border-radius:4px}
 #pend{min-height:35vh;cursor:text}
 .pop button.on{background:var(--off)}.pop button.bad{color:var(--red)}
 #lb{padding:0;background:none;width:auto;max-width:none;max-height:none;overflow:visible}#lb::backdrop{background:#000c}#lb img{display:block;max-width:94vw;max-height:88vh;border-radius:4px}#lb .btn{position:fixed;top:16px;right:16px}
