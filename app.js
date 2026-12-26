@@ -364,12 +364,12 @@ function drawDash(){
  <h2>회차별 현황</h2>
  <div class="scroll"><table class="nt nw"><thead><tr><th>회차</th>${th('who','컷')}${th('who','후반')}${th('date','지금 단계')}${th('check','전달')}${th('fb','피드백')}${th('date','발행')}</tr></thead><tbody>
  ${EP.map((e,i)=>{const l=lateOf(e),n=nextOf(e),fb=FB.filter(x=>x.ep===e.n),op=fb.filter(x=>!x.done_at).length,st=stagesOf(e);
-  // 촬영 전이거나 종편(후반 마지막 차수)이 올라간 회차는 미색으로 깐다
+  // 촬영이 끝나고 종편(후반 마지막 차수)이 아직인, 진행 중인 회차만 연노랑으로 깐다
   const pre=D(e.shoot)>=today,fin=D(e.pub)<today||!!dv(e,st.filter(k=>k.startsWith('post')).pop());
   const now=pre?'촬영전':D(e.pub)<today?'<span class="dim">발행 완료</span>':l.length?`<span class="bad">${LABEL(e,l[0])} 늦음 (${md(e[l[0]])})</span>`:n?`${LABEL(e,n)} ${full(e[n])} <span class="dim">${dd(e[n])}</span>`:'<span class="dim">전달 끝, 발행 대기</span>';
   // 지금 단계 칸에서 고치는 날짜
   const nk=pre?'shoot':D(e.pub)<today?'':l[0]||n;
-  return `<tr class="${pre||fin?'ivory':''}"><th><i class="tag c${i%3}"></i>${e.n}</th><td class="pc">${pick(e,'cut')}</td><td class="pc">${pick(e,'post')}</td><td class="ec">${nk?dcell(e,nk,now):`<span class="cel off">${now}</span>`}</td>
+  return `<tr class="${pre||fin?'':'doing'}"><th><i class="tag c${i%3}"></i>${e.n}</th><td class="pc">${pick(e,'cut')}</td><td class="pc">${pick(e,'post')}</td><td class="ec">${nk?dcell(e,nk,now):`<span class="cel off">${now}</span>`}</td>
   <td class="ec"><button type="button" class="cel" data-ed="dv" data-ep="${e.n}" aria-haspopup="dialog" aria-expanded="false"><span class="dots" role="img" aria-label="전달 ${st.filter(k=>dv(e,k)).length}/${st.length}">${st.map(k=>`<i class="${dv(e,k)?'done':D(e[k])<today?'late':k===n?'cur':''}" title="${LABEL(e,k)} ${md(e[k])}${dv(e,k)?' 전달 완료':''}"></i>`).join('')}</span></button></td>
   <td class="ec"><button type="button" class="cel go" data-go="fb" data-ep="${e.n}">${fb.length?(op?`<b>${op}</b>건 남음 <span class="dim">/ ${fb.length}</span>`:`<span class="ok">${fb.length}건 모두 반영</span>`):'<span class="dim">없음</span>'}</button></td><td class="ec">${dcell(e,'pub',full(e.pub))}</td></tr>`}).join('')}
  </tbody></table></div>
