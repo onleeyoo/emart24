@@ -181,8 +181,8 @@ if(today>=S&&today<S+DAYS)put('now',`4/${last+1}`,today,today);
 $('g').style.gridTemplateRows=`28px 18px 44px ${rows.map(x=>`minmax(${x}px,auto)`).join(' ')}`;
 $('g').innerHTML=h;
 }
-drawGantt();
 const box=document.querySelector('.gantt'), go=n=>{const w=$('g').querySelector('.bgc').getBoundingClientRect().width;const k=$('g').querySelector('.picks'),off=getComputedStyle(k).position==='sticky'||n===S?0:k.offsetWidth;box.scrollLeft=off+(n-S)*w};
+drawGantt();
 $('jump').innerHTML=starts.filter(x=>x[0]<D('2027-05-01')).map(([n,m])=>`<button type="button" data-n="${n}">${m}월</button>`).join('');
 $('jump').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};
 const td=(e,k,n='없음')=>{const s=dateOf(e,k);return s?`<td class="${canEdit?'ec':''}">${dcell(e,k,full(s)+(k==='shoot'&&e.est?' 예상':''))}</td>`:'<td class="none">'+n+'</td>'};
@@ -191,7 +191,6 @@ function fbCell(e){const fb=todos().filter(x=>x.ep===e.n),op=fb.filter(x=>!x.don
 function drawLists(){
  $('tb').innerHTML=planEps().map(e=>[e,EP.indexOf(e)]).map(([e,i])=>`<tr class="${doing(e)?'doing':''}"><th><button type="button" class="epl" data-open="${e.n}"><i class="tag c${i%3}"></i>${e.n}</button></th><td class="ec">${stBtn(e,'cel')}</td>${ROLES.map(x=>`<td class="pc">${pick(e,x[0])}</td>`).join('')}<td class="ec">${fbCell(e)}</td>${td(e,'shoot')}${['give','cut1','cut2','post1','post2','post3',...DASHONLY,'sdraft','pub'].map(k=>td(e,k,['give','post3','clip','sdraft'].includes(k)?'-':'없음')).join('')}${td(e,'s0')}${td(e,'s1')}</tr>`).join('');
 }
-drawLists();
 
 // ───── 서버 ─────
 const API='https://dmpfjmcxnvslzsjvhmjh.supabase.co';
@@ -199,7 +198,7 @@ let tok=null;
 try{tok=localStorage.getItem('em24_s')}catch(e){}
 // 저장된 로그인을 확인하는 동안에는 로그인 화면을 띄우지 않는다
 let checking=!!tok;
-const keep=t=>{tok=t;try{t?localStorage.setItem('em24_s',t):localStorage.removeItem('em24_s')}catch(e){}};
+const keep=t=>{tok=t;try{t?localStorage.setItem('em24_s',t):localStorage.removeItem('em24_s');localStorage.removeItem('em24_c')}catch(e){}};
 let sayT;const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(bad?' bad':'');clearTimeout(sayT);if(t!=='저장 중')sayT=setTimeout(()=>$('msg').textContent='',bad?7000:3500)};
 // 읽기와 쓰기 모두 emart24 함수(로그인)를 거친다
 // DB가 아일랜드(eu-west-1)에 있어서 함수도 그 옆에서 돌린다. 서울에서 돌면 DB를 여러 번 오가느라 3초씩 걸린다.
@@ -218,18 +217,38 @@ const fail=e=>{if(e.message==='auth'){stash=me&&{name:me.name,l:FB.filter(x=>dir
 async function act(a,body,done){say('저장 중');try{const j=await call(a,body);if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;draw();say(done||'저장했어요');return true}catch(e){fail(e);return false}}
 // 아직 저장 안 된 피드백 줄은 받아온 것보다 화면에 있는 것이 우선이다
 let URLS={},DONEUP={},CM=[];const dirty=new Set(),gone=new Set(),busy=new Set();
+// 서명 주소는 받을 때마다 달라진다. 1시간은 같은 주소를 써서 브라우저가 받아 둔 사진을 다시 쓰게 한다
+const pin=(p,u)=>{if(p&&u&&!(URLS[p]&&Date.now()-URLS[p].at<=36e5))URLS[p]={u,at:Date.now()};return(URLS[p]||{}).u||''};
 function setData(d){const hold=new Map(FB.filter(x=>x.ghost||x.up||dirty.has(x.id)||busy.has(x.id)).map(x=>[x.id,x]));
  FB=(d.feedback||[]).filter(x=>!hold.has(x.id)&&!gone.has(x.id)&&!busy.has(x.id)).concat([...hold.values()]);
- CM=d.comments||[];AS=d.assets||[];Object.entries(d.img||{}).forEach(([p,u])=>{if(!URLS[p]||Date.now()-URLS[p].at>36e5)URLS[p]={u,at:Date.now()}});FD={};LK=(d.links||[]).filter(x=>{const f=x.ep!=='공통'&&x.label==='드라이브 폴더';if(f)FD[x.ep]=x.url;return!f});DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);ST={};(d.status||[]).forEach(x=>ST[x.ep]=x);loaded=true}
+ CM=d.comments||[];Object.entries(d.img||{}).forEach(([p,u])=>pin(p,u));AS=(d.assets||[]).map(x=>x.path?{...x,url:pin(x.path,x.url),turl:pin(x.thumb,x.turl)}:x);FD={};LK=(d.links||[]).filter(x=>{const f=x.ep!=='공통'&&x.label==='드라이브 폴더';if(f)FD[x.ep]=x.url;return!f});DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);ST={};(d.status||[]).forEach(x=>ST[x.ep]=x);loaded=true}
 // 저장된 담당자와 날짜. 막대를 끌거나 담당자를 고르는 중이면 건드리지 않는다
 function setPlan(p){if(!p||dr||!pop.hidden||!ed.hidden)return;
- A={};p.assign.forEach(x=>(A[x.ep]=A[x.ep]||{})[x.role]=x.name);X={};p.dates.forEach(x=>(X[x.ep]=X[x.ep]||{})[x.stage]={s:x.s,d:x.d});applyDates();redraw()}
-const enter=j=>{checking=false;me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(stash&&stash.name===j.name){FB=stash.l;FB.forEach(x=>dirty.add(x.id));sched()}stash=null;if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;if(!mgr())gEd=null;setGuide(j.guide);setPlan(j.plan);setEdit(me.dates&&PAGE==='dash');draw()};
-function logout(t){dirty.clear();gone.clear();hist=[];redo=[];P=null;fbEp=null;URLS={};CM=[];cm=null;keep(null);me=null;people=null;FB=[];LK=[];AS=[];FD={};DV={};ST={};AC=[];loaded=false;setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
+ A={};p.assign.forEach(x=>(A[x.ep]=A[x.ep]||{})[x.role]=x.name);X={};p.dates.forEach(x=>(X[x.ep]=X[x.ep]||{})[x.stage]={s:x.s,d:x.d});applyDates()}
+const enter=(j,paint)=>{checking=false;me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(stash&&stash.name===j.name){FB=stash.l;FB.forEach(x=>dirty.add(x.id));sched()}stash=null;if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;if(!mgr())gEd=null;setGuide(j.guide);setPlan(j.plan);canEdit=me.dates&&PAGE==='dash';document.body.classList.toggle('ed',canEdit);if(paint!==false)draw()};
+function logout(t){dirty.clear();gone.clear();hist=[];redo=[];P=null;fbEp=null;URLS={};CM=[];cm=null;keep(null);me=null;people=null;FB=[];LK=[];AS=[];FD={};DV={};ST={};AC=[];loaded=false;last=null;lastSig='';setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
+// 새로고침하면 지난번에 보던 내용을 먼저 보여주고, 새 내용이 오면 바꾼다. 그 사이(1초쯤)에는 옛 내용을 고치지 못하게 main을 잠근다.
+// 이 브라우저에만 두고, 로그아웃하거나 로그인이 풀리면 지운다
+let last=null,lastSig='',lastAt=0,old=false;
+const live=(o,h)=>Object.fromEntries(Object.entries(o).filter(([,v])=>v.u.startsWith('http')&&Date.now()-v.at<h*36e5));
+function remember(){if(!me||!tok||!last||old)return;
+ const j={...last,accounts:undefined,people,data:{...last.data,img:{},feedback:FB.filter(x=>!x.ghost&&!x.up),comments:CM,assets:AS.map(x=>x.path?{...x,url:'',turl:''}:x),links:[...LK,...Object.entries(FD).map(([ep,url])=>({ep,url,label:'드라이브 폴더'}))],deliver:Object.values(DV),status:Object.values(ST)},
+  plan:{assign:Object.entries(A).flatMap(([ep,o])=>Object.entries(o).map(([role,name])=>({ep,role,name}))),dates:Object.entries(X).flatMap(([ep,o])=>Object.entries(o).map(([stage,v])=>({ep,stage,...v})))},guide:{rev:G.rev,sections:G.sections,files:{}}};
+ try{localStorage.setItem('em24_c',JSON.stringify({k:tok,j,u:live(URLS,11),g:live(GF,11)}))}catch(e){}}
+function recall(){try{const c=JSON.parse(localStorage.getItem('em24_c'));if(!c||c.k!==tok)return;
+  URLS=live(c.u,11);GF=live(c.g,11);old=true;$('main').inert=true;enter(c.j)}
+ catch(e){try{localStorage.removeItem('em24_c')}catch(x){}}}
+// 서명 주소는 받을 때마다 달라져서 빼고 비교한다
+const sigOf=j=>JSON.stringify([j.name,j.role,j.dates,j.assign,j.people,{...j.data,img:0,assets:(j.data.assets||[]).map(x=>x.path?{...x,url:0,turl:0}:x)},j.plan,{...j.guide,files:0}]);
 async function session(){
  if(!tok)return false;
- try{enter(await call('me'));return true}
- catch(e){if(e.message==='auth')keep(null);if(checking){checking=false;draw()}if(e.message!=='auth')say('불러오지 못했어요. 새로고침해 주세요',1);return false}
+ try{const j=await call('me'),g=sigOf(j);
+  // 지난번에 받은 것과 똑같으면 다시 그리지 않는다. 사진 주소가 오래되지 않게 1시간에 한 번은 그린다
+  const same=me&&g===lastSig&&tab!=='acct'&&Date.now()-lastAt<36e5;
+  const open=dr||!pop.hidden||!ed.hidden;// 창이 열려 있으면 일정은 못 바꾸니 다음에 다시 그린다
+  last=j;old=false;enter(j,!same);if(!same){lastSig=open?'':g;lastAt=Date.now()}return true}
+ catch(e){if(e.message==='auth'){if(old)logout();else keep(null)}if(checking){checking=false;draw()}if(e.message!=='auth')say('불러오지 못했어요. 새로고침해 주세요',1);return false}
+ finally{old=false;$('main').inert=false}
 }
 
 // ───── 담당자 고르기 (대시보드) ─────
@@ -750,7 +769,7 @@ let gEd=null,gRev=null;
 function setGuide(g){if(!g)GF={};g=g||{rev:0};
  // 서명 주소는 12시간짜리라 6시간이 지나면 새 것으로 바꾼다
  Object.entries(g.files||{}).forEach(([p,u])=>{if(!GF[p]||Date.now()-GF[p].at>216e5)GF[p]={u,at:Date.now()}});
- G={rev:g.rev,sections:(g.sections||[]).map(s=>({t:s.t,open:!!s.open,h:cleanHtml(s.h)}))};decoFigs()}
+ G={rev:g.rev,sections:g.rev&&g.rev===G.rev?G.sections:(g.sections||[]).map(s=>({t:s.t,open:!!s.open,h:cleanHtml(s.h)}))};decoFigs()}
 // ── 올린 자료(사진·파일) ──
 let GF={},upN=0;
 const GMAX=50*1048576,sizeT=n=>n<1048576?Math.max(1,Math.round(n/1024))+'KB':(n/1048576).toFixed(n<10485760?1:0)+'MB';
@@ -993,7 +1012,10 @@ if(PAGE==='dash')$('v-acct').addEventListener('click',e=>{const b=e.target.close
 showView();draw();
 // 입력 중이면 화면을 다시 그리지 않는다
 const typing=()=>{const a=document.activeElement;return a&&(a.isContentEditable||(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'))};
+if(tok&&tab!=='acct')recall();
 session();
+addEventListener('pagehide',remember);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)remember()});
 // 다른 사람이 바꾼 내용은 이 탭으로 돌아올 때 다시 받아온다
 document.addEventListener('visibilitychange',()=>{if(document.hidden||typing()||dirty.size||gone.size)return;if(tok)session()});
 })();
