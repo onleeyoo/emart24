@@ -139,7 +139,7 @@ function drawGantt(){h='';const L=planEps();
 const put=(cls,r,a,b,t='',at='')=>h+=`<div class="${cls}" ${at} style="grid-row:${r};grid-column:${col(a)}/${col(b)+1}">${t}</div>`;
 SH.length=0;L.forEach((e,i)=>{const l=SH[SH.length-1],b0=BASE[EP.indexOf(e)].shoot;if(l&&l.b0===b0){l.b=i;l.n.push(e.n)}else SH.push({b0,d:e.shoot,est:e.est,a:i,b:i,n:[e.n]})});
 const last=3+L.length;
-h+=`<div class="corner" style="grid-row:1/4;grid-column:1"><span>회차</span></div><div class="picks" style="grid-row:1/4;grid-column:2">${ROLES.map(x=>`<span>${x[1]}</span>`).join('')}</div>`;
+h+=`<div class="corner" style="grid-row:1/4;grid-column:1"><span>상태</span><span>회차</span></div><div class="picks" style="grid-row:1/4;grid-column:2">${ROLES.map(x=>`<span>${x[1]}</span>`).join('')}</div>`;
 starts.length=0;
 for(let i=0;i<DAYS;i++){const n=S+i,x=f(n),hol=HOL.some(v=>D(v)===n);
  put('bgc'+(hol?' hol':'토일'.includes(x.w)?' off':''),`1/${last+1}`,n,n);
@@ -149,7 +149,7 @@ starts.forEach(([n,m],k)=>put('mon',1,n,k+1<starts.length?starts[k+1][0]-1:S+DAY
 HOLS.forEach(o=>put('hl',2,D(o.d[0]),D(o.d[o.d.length-1]),o.n));
 const rows=[];
 L.forEach((e,row)=>{const i=EP.indexOf(e),r=4+row,c=' c'+i%3;
- h+=`<div class="side${c}" style="grid-row:${r};grid-column:1"><div><button type="button" class="epl" data-open="${e.n}">${e.n}</button><span>${full(e.pub)}<em> 발행</em></span>${stBtn(e,'gst')}</div></div><div class="picks" style="grid-row:${r};grid-column:2">${ROLES.map(x=>pick(e,x[0])).join('')}</div>`;
+ h+=`<div class="side${c}" style="grid-row:${r};grid-column:1">${stBtn(e,'gst')}<div><button type="button" class="epl" data-open="${e.n}">${e.n}</button><span>${full(e.pub)}<em> 발행</em></span></div></div><div class="picks" style="grid-row:${r};grid-column:2">${ROLES.map(x=>pick(e,x[0])).join('')}</div>`;
  h+=`<div class="rule" style="grid-row:${r};grid-column:3/-1"></div>`;
  const rz=(k,x)=>`<i class="rz ${x}" data-mv="${k}" data-ep="${e.n}" data-side="${x}"></i>`;
  // 겹치는 블록은 아래 줄로 내려서 모두 보이게 한다
