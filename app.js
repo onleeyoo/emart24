@@ -1,6 +1,6 @@
-// 이마트24 시즌2: 대시보드(/)와 편집자 페이지(/editor/)가 같이 쓰는 코드
+// 이마트24 시즌2: 대시보드(/dashboard)와 편집자 페이지(/editors)가 같이 쓰는 코드
 (()=>{
-const PAGE=document.body.dataset.page==='editor'?'editor':'dash', ROOT=PAGE==='editor'?'../':'';
+const PAGE=document.body.dataset.page==='editor'?'editor':'dash';
 const $=i=>document.getElementById(i);
 const G=window.GUIDE;
 
@@ -282,9 +282,9 @@ function draw(){
   if(b.dataset.v==='fb'){const n=me?openFb().length:0;b.querySelector('i').textContent=n||''}});
  NAV.forEach(([k])=>$('v-'+k).hidden=!!g||k!==tab);
  $('gate').hidden=!g;
- if(g)$('gate').innerHTML=`<h1>${g[0]}</h1>${g[1]?`<p>${g[1]}</p>`:''}<div class="row">${g[2]?'<button type="button" class="btn pri" data-login>로그인</button>':'<button type="button" class="btn" data-logout>다른 계정으로 로그인</button>'}${PAGE==='dash'?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="editor/">편집자 페이지로</a>`:''}</div>`;
+ if(g)$('gate').innerHTML=`<h1>${g[0]}</h1>${g[1]?`<p>${g[1]}</p>`:''}<div class="row">${g[2]?'<button type="button" class="btn pri" data-login>로그인</button>':'<button type="button" class="btn" data-logout>다른 계정으로 로그인</button>'}${PAGE==='dash'?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="../editors/">편집자 페이지로</a>`:''}</div>`;
  $('who').innerHTML=(me?`<div class="me"><b>${esc(me.name)}</b> ${mgr()?'PD·PM':'편집자'}</div>`:'')
-  +(PAGE==='editor'?(mgr()?`<a href="${ROOT}">대시보드</a>`:''):`<a href="editor/">편집자 페이지</a>`)
+  +(PAGE==='editor'?(mgr()?`<a href="../dashboard/">대시보드</a>`:''):`<a href="../editors/">편집자 페이지</a>`)
   +(me?'<button type="button" data-logout>로그아웃</button>':'<button type="button" data-login>로그인</button>');
  if(g)return;
  ({home:PAGE==='dash'?drawDash:drawMine,fb:drawFb,guide:drawGuide,files:drawFiles,acct:drawAcct,plan:()=>{if(!planSeen){planSeen=true;if(today>S+3)go(today-3)}}})[tab]();
