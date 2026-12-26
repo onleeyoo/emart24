@@ -113,8 +113,6 @@ EP.forEach((e,i)=>{const r=4+i,c=' c'+i%3;
  e.s.forEach((x,j)=>add('pub s',D(x),D(x),'숏폼','s'+j));
  items.forEach(o=>{let l=0;while((lanes[l]||[]).some(q=>o.a<=q.b&&q.a<=o.b))l++;(lanes[l]=lanes[l]||[]).push(o);o.l=l});
  items.forEach(o=>h+=`<div class="${o.cls}${dr&&dr.k===o.k&&dr.eps.includes(e.n)?' on':''}" data-mv="${o.k}" data-ep="${e.n}" style="grid-row:${r};grid-column:${col(o.a)}/${col(o.b)+1};margin-top:${8+o.l*36}px">${o.t}</div>`);
- const end=Math.max(...items.filter(o=>o.k!=='pub'&&o.k[0]!=='s').map(o=>o.b)),left=D(e.pub)-end;
- if(!e.sdraft&&left>2&&!lanes[0].some(o=>o.a>end&&o.a<D(e.pub)))put('gap',r,end+1,D(e.pub)-1,left>4?'발행 '+left+'일 전 완료':'');
  const sub=(k,cls,t)=>put('sub1'+cls+(dr&&dr.k===k&&dr.eps.includes(e.n)?' on':''),r,D(e[k]),D(e[k])+3,`<b>${t}</b>`,`data-mv="${k}" data-ep="${e.n}"`);
  // 두 표시가 가까우면 구간제안을 한 줄 위로 올린다
  const near=e.clip&&Math.abs(D(e.clip)-D(e.thumb))<3;
