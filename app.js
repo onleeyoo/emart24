@@ -220,6 +220,7 @@ let URLS={},DONEUP={},CM=[];const dirty=new Set(),gone=new Set(),busy=new Set();
 // 서명 주소는 받을 때마다 달라진다. 1시간은 같은 주소를 써서 브라우저가 받아 둔 사진을 다시 쓰게 한다
 const pin=(p,u)=>{if(p&&u&&!(URLS[p]&&Date.now()-URLS[p].at<=36e5))URLS[p]={u,at:Date.now()};return(URLS[p]||{}).u||''};
 function setData(d){const hold=new Map(FB.filter(x=>x.ghost||x.up||dirty.has(x.id)||busy.has(x.id)).map(x=>[x.id,x]));
+ (d.feedback||[]).forEach(x=>x.body=tc(x,x.body));
  FB=(d.feedback||[]).filter(x=>!hold.has(x.id)&&!gone.has(x.id)&&!busy.has(x.id)).concat([...hold.values()]);
  CM=d.comments||[];Object.entries(d.img||{}).forEach(([p,u])=>pin(p,u));AS=(d.assets||[]).map(x=>x.path?{...x,url:pin(x.path,x.url),turl:pin(x.thumb,x.turl)}:x);FD={};LK=(d.links||[]).filter(x=>{const f=x.ep!=='공통'&&x.label==='드라이브 폴더';if(f)FD[x.ep]=x.url;return!f});DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);ST={};(d.status||[]).forEach(x=>ST[x.ep]=x);loaded=true}
 // 저장된 담당자와 날짜. 막대를 끌거나 담당자를 고르는 중이면 건드리지 않는다
@@ -496,9 +497,26 @@ const epTabs=e=>[...Object.keys(DOCS),...fstages(e)];
 function stageOf(e){const l=epTabs(e);if(l.includes(fbSt[e.n]))return fbSt[e.n];if(epv)return 'plan';
  const l2=fstages(e),has=t=>l2.filter(k=>t.some(x=>x.ep===e.n&&x.stage===k)).pop();
  return has(todos().filter(x=>!x.done_at))||has(FB.filter(x=>!x.ghost&&real(x)))||(n=>n==='post2'&&!e.post1?'post1':l2.includes(n)?n:l2[0])(nextOf(e))}
-const rich=t=>{const m=/^(\s*[\[(]?\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-~–]\s*\d{1,2}:\d{2}(?::\d{2})?)?[\])]?)([\s\S]*)$/.exec(t);
- const l=s=>s.split(/(https?:\/\/[^\s<>"']+)/).map((v,i)=>i%2?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)).join('');
- return m?`<code>${esc(m[1])}</code>${l(m[2])}`:l(t)};
+// 타임코드로 바꾸기: 0501, 0136~0158, 5분1초를 05:01 모양으로. 가격·연도·길이로 보이는 숫자는 그대로 둔다
+// 정규식 뒤돌아보기(lookbehind)는 옛 사파리에서 화면 전체가 멈춰서 앞 글자는 직접 본다
+const TLEN=/^\s*(정도|이내|내외|내로|안에|안으로|동안|간격|짜리|이상|이하|미만|분량|길이|가량|(만|간|씩|더|전|후|뒤)(?=$|[\s,.)에]))|^으?로(?=\s|$)/, TUNIT=/^\s?((원|개|년|명|회|만|천|백|배|번|장|건|칼로리)(?=$|[\s,.)~]|[을를이가은는에의로도]|으로|짜리|정도|대)|(kcal|ml|mg|kg|g|px|p|fps|k)(?![a-z]))/i;
+const mmss=s=>s.length===6?s.slice(0,2)+':'+s.slice(2,4)+':'+s.slice(4):s.slice(0,2)+':'+s.slice(2);
+const okT=s=>/^([0-5]\d[0-5]\d|0\d[0-5]\d[0-5]\d)$/.test(s);
+const normLine=l=>l.split(/(https?:\/\/\S+)/).map((p,i)=>{if(i%2)return p;
+ const head=o=>!i&&/^[\s\[(•·*-]*$/.test(p.slice(0,o));
+ p=p.replace(/(?:(\d)시간\s?)?(\d{1,2})분\s?(\d{1,2})초/g,(m,h,a,b,o,t)=>/\d$/.test(t.slice(0,o))||+b>59||+a>59||TLEN.test(t.slice(o+m.length))?m:(h?h+':':'')+a.padStart(2,0)+':'+b.padStart(2,0));
+ p=p.replace(/^([\s\[(•·*-]*)(?:(\d{1,2})분(?=에|부터|쯤|\s(?!\d+초)|$)|(\d{1,2})초(?=에|부터|쯤))/,(m,x,a,b,o,t)=>i||+(a||b)>59||TLEN.test(t.slice(m.length))?m:x+(a?a.padStart(2,0)+':00':'00:'+b.padStart(2,0)));
+ return p.replace(/(\d+)(?:(\s*[~–-]\s*)(\d+))?/g,(m,a,g,b,o,t)=>{const pre=t.slice(0,o),post=t.slice(o+m.length);
+  if(/[A-Za-z가-힣.:\/#₩$%=_+-]$/.test(pre)&&!/(^|[\s(\[])[-•*]$/.test(pre)||/(^|\D)\d{1,3},$/.test(pre)||/^([\d:\/%_A-Za-z]|[.,-]\d|\.\w)/.test(post)&&!/^,\d{4}(?!\d)/.test(post))return m;
+  if(b!==undefined)return okT(a)&&okT(b)&&(!/-/.test(g)||a[0]==='0'||head(o))?mmss(a)+g+mmss(b):m;
+  if(!okT(a)||a[0]!=='0'&&TUNIT.test(post))return m;
+  return a[0]==='0'||!/^20[23]/.test(a)&&(head(o)||/^\s?~/.test(post)||/^(에|부터|까지|쯤|말고)/.test(post))?mmss(a):m})}).join('');
+const norm=t=>/\d/.test(t)?t.split('\n').map(normLine).join('\n'):t;
+const NOTC=new Set(); // 되돌리기로 숫자를 살린 줄. 다시 바꾸지 않는다
+const tc=(x,t)=>DOCS[x.stage]||x.kind==='file'||NOTC.has(x.id)?t:norm(t);
+const code=t=>{let o='',at=0;t.replace(/\d{1,2}:[0-5]\d(?::[0-5]\d)?(?:\s*[-~–]\s*\d{1,2}:[0-5]\d(?::[0-5]\d)?)?/g,(m,i)=>{
+ if(m==='9:16'||/([\d:.\/]|오[전후]\s?)$/.test(t.slice(0,i))||/^[\d:]/.test(t.slice(i+m.length)))return m;o+=esc(t.slice(at,i))+`<code>${m}</code>`;at=i+m.length;return m});return o+esc(t.slice(at))};
+const rich=t=>t.split(/(https?:\/\/[^\s<>"']+)/).map((v,i)=>i%2?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:code(v)).join('');
 const IFL='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 1.75H4.25a1 1 0 0 0-1 1v10.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V5.5zM9 1.75V5.5h3.75"/></svg>';
 // PDF와 mp4는 새 탭에서 바로 보고, 나머지는 원래 이름으로 내려받는다
 const fileUrl=x=>{const u=srcOf(x);return u&&!/\.(pdf|mp4)$/i.test(x.body)?u+(u.includes('?')?'&':'?')+'download='+encodeURIComponent(x.body):u};
@@ -515,7 +533,7 @@ function blk(x,w){
 let cm=null; // 쓰고 있는 코멘트 {id:줄, t:글}
 const kst=t=>md(iso(Math.floor((Date.parse(t)+9*36e5)/864e5)));
 function cmts(x){const l=CM.filter(c=>c.fb_id===x.id),o=cm&&cm.id===x.id;
- return l.length||o?`<div class="cms">${l.map(c=>`<div class="cmt"><b>${esc(c.author)}</b><span>${rich(c.body)}</span><em>${kst(c.created_at)}</em>${c.author===me.name||canW()?`<button type="button" class="btn sm txt" data-cmdel="${c.id}">지우기</button>`:''}</div>`).join('')}${o?`<div class="cmt"><input class="cmi" maxlength="500" aria-label="코멘트" placeholder="코멘트" enterkeyhint="send" value="${esc(cm.t)}"><button type="button" class="btn sm pri" data-cmsend>남기기</button></div>`:''}</div>`:''}
+ return l.length||o?`<div class="cms">${l.map(c=>`<div class="cmt"><b>${esc(c.author)}</b><span>${rich(norm(c.body))}</span><em>${kst(c.created_at)}</em>${c.author===me.name||canW()?`<button type="button" class="btn sm txt" data-cmdel="${c.id}">지우기</button>`:''}</div>`).join('')}${o?`<div class="cmt"><input class="cmi" maxlength="500" aria-label="코멘트" placeholder="코멘트" enterkeyhint="send" value="${esc(cm.t)}"><button type="button" class="btn sm pri" data-cmsend>남기기</button></div>`:''}</div>`:''}
 async function sendCm(){if(!cm||cm.busy)return;const o=cm,t=o.t.trim();if(!t){cm=null;return drawFb()}o.busy=true;
  try{await flush();CM=(await call('fb_cmt',{id:o.id,body:t})).comments;if(cm===o)cm=null;say('코멘트를 남겼어요')}catch(e){o.busy=false;fail(e)}
  if(tab==='fb'&&me)drawFb()}
@@ -584,7 +602,7 @@ function undo(from,to){let s;while((s=from.pop())&&(s.p.ep!==P.ep||s.p.stage!==P
  to.push(shot());typed={};const keep=new Set(s.l.map(x=>x.id));list().filter(x=>!keep.has(x.id)).forEach(drop);
  s.l.forEach(o=>{const x=byId(o.id);
   if(!x){if(DONEUP[o.id]){o.img=DONEUP[o.id];delete o.up}gone.delete(o.id);FB.push(o);if(!o.ghost&&!o.up)touch(o)}
-  else if(['kind','body','src','pin','pos'].some(k=>x[k]!==o[k])){Object.assign(x,{kind:o.kind,body:o.body,src:o.src,pin:o.pin,pos:o.pos});touch(x)}});
+  else if(['kind','body','src','pin','pos'].some(k=>x[k]!==o[k])){if(o.body!==x.body&&norm(o.body)===norm(x.body))NOTC.add(o.id);Object.assign(x,{kind:o.kind,body:o.body,src:o.src,pin:o.pin,pos:o.pos});touch(x)}});
  const f=byId(s.f)?s.f:list()[0]?.id;paint(f,-1)}
 
 // 저장: 바뀐 블록만 모아서 보낸다. 실패하면 남겨 두고 다시 보낸다
@@ -671,8 +689,11 @@ V.addEventListener('beforeinput',e=>{const c=ctx(e.target);if(!c)return;
 V.addEventListener('input',e=>{const c=ctx(e.target);if(!c)return;const {t,x}=c;x.body=textOf(t).slice(0,BMAX);touch(x);t.classList.toggle('mt',!x.body);
  const s=/^\/(\S{0,8})$/.exec(x.body);if(s&&x.kind!=='img')slashMenu(x,s[1]);else if(mn&&mn.slash)closeMenu();
  if(e.isComposing||x.kind==='img')return;
- const k=/^#{1,3} $/.test(x.body.replace(/\u00a0/g,' '))?'h':/^\[ ?\] $/.test(x.body.replace(/\u00a0/g,' '))?'todo':'';if(k){snap();x.body='';turn(x,k);paint(x.id,0)}});
-V.addEventListener('focusout',e=>{const c=ctx(e.target);if(!c||!c.x)return;const {t,x}=c,h=rich(x.body);if(t.innerHTML!==h)t.innerHTML=h;const n=elOf(x.id);if(n)n._h=blk(x,1);if(mn&&mn.slash)closeMenu()});
+ const k=/^#{1,3} $/.test(x.body.replace(/\u00a0/g,' '))?'h':/^\[ ?\] $/.test(x.body.replace(/\u00a0/g,' '))?'todo':'';if(k){snap();x.body='';turn(x,k);return paint(x.id,0)}
+ // 띄어쓰면 바로 바꾼다. 뒤에 '원'이나 '정도'가 붙을 수 있는 말은 다음 띄어쓰기까지 기다린다
+ if(e.data===' '){const [a]=offs(t),p=x.body.slice(0,a).replace(/\u00a0/g,' '),q=/([분초]|(^|\D)[1-9]\d{3})\s$/.test(p)?p:tc(x,p);
+  if(q!==p){const rest=x.body.slice(a);snap();x.body=(q+rest).slice(0,BMAX);touch(x);t.innerHTML=rich(x.body);putCaret(x.id,q.length)}}});
+V.addEventListener('focusout',e=>{const c=ctx(e.target);if(!c||!c.x)return;const {t,x}=c,v=tc(x,x.body);if(v!==x.body){snap();x.body=v;touch(x)}const h=rich(x.body);if(t.innerHTML!==h)t.innerHTML=h;const n=elOf(x.id);if(n)n._h=blk(x,1);if(mn&&mn.slash)closeMenu()});
 V.addEventListener('keydown',e=>{
  if(e.isComposing||e.keyCode===229||!P)return;const mod=e.ctrlKey||e.metaKey;
  if(mod&&!e.altKey&&/^[zy]$/i.test(e.key)&&e.target.closest('#pg')&&!e.target.matches('.cmi')){e.preventDefault();return e.shiftKey||/y/i.test(e.key)?undo(redo,hist):undo(hist,redo)}
@@ -686,7 +707,7 @@ V.addEventListener('keydown',e=>{
   if(!b&&x.kind!=='text'&&x.kind!=='img'){turn(x,'text');return paint(x.id,0)}
   if(!a&&!z&&b&&x.kind!=='img'){add(i,{src:x.src,kind:x.kind});return paint(x.id,0)}
   if(x.kind==='img'){const n=add(i+1,{});return paint(n.id,0)}
-  x.body=b.slice(0,a);touch(x);const n=add(i+1,{src:x.src,kind:x.kind==='todo'?'todo':'text',body:b.slice(z)});return paint(n.id,0)}
+  x.body=tc(x,b.slice(0,a));touch(x);const n=add(i+1,{src:x.src,kind:x.kind==='todo'?'todo':'text',body:b.slice(z)});return paint(n.id,0)}
  if(e.key==='Backspace'&&!a&&!z&&!mod){
   if(x.kind==='img')return;e.preventDefault();
   if(x.kind!=='text'){snap();turn(x,'text');return paint(x.id,0)}
@@ -700,7 +721,7 @@ V.addEventListener('keydown',e=>{
 function putText(text,c){
  // 붙여넣은 글의 [ ]는 체크리스트로, 체크리스트 안에 넣으면 줄마다 체크리스트로 나눈다
  const BOX=/^(?:[-•*]\s+)?\[[ xX]?\]\s+/,td=c&&c.x.kind==='todo';
- const ls=text.replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const k=td||BOX.test(s)?'todo':'text';return{kind:k,body:(k==='todo'?s.replace(BOX,'').replace(/^[-•*]\s+/,''):s).slice(0,BMAX)}}).filter(o=>o.body);if(!ls.length)return;
+ const ls=text.replace(/\r/g,'').split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const k=td||BOX.test(s)?'todo':'text';return{kind:k,body:(k==='todo'?s.replace(BOX,'').replace(/^[-•*]\s+/,''):s)}}).map(o=>({...o,body:tc({...P,...o},o.body).slice(0,BMAX)})).filter(o=>o.body);if(!ls.length)return;
  if(c&&(ls.length<2||c.x.kind==='img')){document.execCommand('insertText',false,ls.map(o=>o.body).join(' '));return}
  snap();let i,src='내부',rest='';
  if(c){const [a,z]=offs(c.t),b=c.x.body,o=ls.shift();i=list().indexOf(c.x)+1;src=c.x.src;rest=b.slice(z);c.x.body=(b.slice(0,a)+o.body).slice(0,BMAX);if(!b&&c.x.kind==='text')c.x.kind=o.kind;touch(c.x)}
