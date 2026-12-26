@@ -53,7 +53,7 @@ applyDates();
 
 // ───── 화면 틀 ─────
 // 표 머리글 아이콘
-const IC={st:'<circle cx="8" cy="8" r="5.75"/><path d="M5.5 8.25l1.75 1.75 3.25-3.5"/>',who:'<circle cx="8" cy="5" r="2.75"/><path d="M2.75 13.5c.5-2.75 2.5-4.25 5.25-4.25s4.75 1.5 5.25 4.25"/>',date:'<rect x="2.25" y="3.25" width="11.5" height="10.5" rx="1.5"/><path d="M2.25 6.75h11.5M5.25 1.75v3M10.75 1.75v3"/>',fb:'<path d="M2.25 3.25h11.5v8H7.5l-3 2.5v-2.5H2.25z"/>'};
+const IC={dir:'<path d="M1.75 12.25v-8.5a1 1 0 0 1 1-1h3.5l1.5 1.75h5.5a1 1 0 0 1 1 1v6.75a1 1 0 0 1-1 1H2.75a1 1 0 0 1-1-1z"/>',st:'<circle cx="8" cy="8" r="5.75"/><path d="M5.5 8.25l1.75 1.75 3.25-3.5"/>',who:'<circle cx="8" cy="5" r="2.75"/><path d="M2.75 13.5c.5-2.75 2.5-4.25 5.25-4.25s4.75 1.5 5.25 4.25"/>',date:'<rect x="2.25" y="3.25" width="11.5" height="10.5" rx="1.5"/><path d="M2.25 6.75h11.5M5.25 1.75v3M10.75 1.75v3"/>',fb:'<path d="M2.25 3.25h11.5v8H7.5l-3 2.5v-2.5H2.25z"/>'};
 const th=(k,t)=>`<th><span class="hd"><svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>${t}</span></th>`;
 const NAV=PAGE==='dash'?[['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료'],['acct','계정']]
  :[['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료']];
@@ -76,7 +76,7 @@ $('v-plan').innerHTML=`<h1>${PLAN}</h1>
 // ───── 상태 ─────
 let A={};const ROLES=[['cut','컷'],['post','후반'],['master','PM']];
 let canEdit=false;
-let me=null,people=null,cur=null,FB=[],LK=[],DV={},ST={},AC=[],loaded=false;
+let me=null,people=null,cur=null,FB=[],LK=[],FD={},DV={},ST={},AC=[],loaded=false; // FD: 회차별 드라이브 폴더 주소. 회차 페이지 위쪽에만 보인다
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), who=(e,k)=>esc((A[e.n]||{})[k]);
 const mgr=()=>!!me&&me.role==='manager';
 // 정해 둔 다섯 명 외에 추가한 사람은 이름으로 남은 색 중 하나를 고른다
@@ -211,12 +211,12 @@ async function act(a,body,done){say('저장 중');try{const j=await call(a,body)
 let URLS={},DONEUP={},CM=[];const dirty=new Set(),gone=new Set(),busy=new Set();
 function setData(d){const hold=new Map(FB.filter(x=>x.ghost||x.up||dirty.has(x.id)||busy.has(x.id)).map(x=>[x.id,x]));
  FB=(d.feedback||[]).filter(x=>!hold.has(x.id)&&!gone.has(x.id)&&!busy.has(x.id)).concat([...hold.values()]);
- CM=d.comments||[];Object.entries(d.img||{}).forEach(([p,u])=>{if(!URLS[p]||Date.now()-URLS[p].at>36e5)URLS[p]={u,at:Date.now()}});LK=d.links||[];DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);ST={};(d.status||[]).forEach(x=>ST[x.ep]=x);loaded=true}
+ CM=d.comments||[];Object.entries(d.img||{}).forEach(([p,u])=>{if(!URLS[p]||Date.now()-URLS[p].at>36e5)URLS[p]={u,at:Date.now()}});FD={};LK=(d.links||[]).filter(x=>{const f=x.ep!=='공통'&&x.label==='드라이브 폴더';if(f)FD[x.ep]=x.url;return!f});DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);ST={};(d.status||[]).forEach(x=>ST[x.ep]=x);loaded=true}
 // 저장된 담당자와 날짜. 막대를 끌거나 담당자를 고르는 중이면 건드리지 않는다
 function setPlan(p){if(!p||dr||!pop.hidden||!ed.hidden)return;
  A={};p.assign.forEach(x=>(A[x.ep]=A[x.ep]||{})[x.role]=x.name);X={};p.dates.forEach(x=>(X[x.ep]=X[x.ep]||{})[x.stage]={s:x.s,d:x.d});applyDates();redraw()}
 const enter=j=>{checking=false;me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(stash&&stash.name===j.name){FB=stash.l;FB.forEach(x=>dirty.add(x.id));sched()}stash=null;if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;if(!mgr())gEd=null;setGuide(j.guide);setPlan(j.plan);setEdit(me.dates&&PAGE==='dash');draw()};
-function logout(t){dirty.clear();gone.clear();hist=[];redo=[];P=null;fbEp=null;URLS={};CM=[];cm=null;keep(null);me=null;people=null;FB=[];LK=[];DV={};ST={};AC=[];loaded=false;setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
+function logout(t){dirty.clear();gone.clear();hist=[];redo=[];P=null;fbEp=null;URLS={};CM=[];cm=null;keep(null);me=null;people=null;FB=[];LK=[];FD={};DV={};ST={};AC=[];loaded=false;setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
 async function session(){
  if(!tok)return false;
  try{enter(await call('me'));return true}
@@ -465,7 +465,7 @@ async function sendCm(){if(!cm||cm.busy)return;const o=cm,t=o.t.trim();if(!t){cm
  if(tab==='fb'&&me)drawFb()}
 // 회차 페이지 위쪽: 일정표와 같은 칸을 그대로 쓴다
 function epHead(e){const row=(k,t,v)=>`<div><dt><svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>${t}</dt><dd>${v}</dd></div>`,d=k=>dcell(e,k,full(dateOf(e,k))+(k==='shoot'&&e.est?' 예상':''));
- return `<a class="back" href="#plan" data-back>‹ ${PLAN}</a><h1>${e.n}</h1><dl class="prop">${row('st','상태',stBtn(e,'gst'))}${ROLES.map(([k,t])=>row('who',t,pick(e,k))).join('')}${row('date','촬영',d('shoot'))}${row('date','발행',d('pub'))}</dl>`}
+ return `<a class="back" href="#plan" data-back>‹ ${PLAN}</a><h1>${e.n}</h1><dl class="prop">${row('st','상태',stBtn(e,'gst'))}${ROLES.map(([k,t])=>row('who',t,pick(e,k))).join('')}${row('date','촬영',d('shoot'))}${row('date','발행',d('pub'))}${FD[e.n]?row('dir','드라이브',`<a href="${esc(FD[e.n])}" target="_blank" rel="noopener">폴더 열기</a>`):''}</dl>`}
 const epLinks=e=>LK.filter(x=>x.ep===e.n).map(x=>`<div class="lk"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a></div>`).join('');
 function drawFb(){
  const m=mineEps(),hasMine=!mgr()&&m.length,ops=todos().filter(x=>!x.done_at);
