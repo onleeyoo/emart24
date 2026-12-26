@@ -60,6 +60,10 @@ const IC={dir:'<path d="M1.75 12.25v-8.5a1 1 0 0 1 1-1h3.5l1.5 1.75h5.5a1 1 0 0 
  guide:'<path d="M8 4c-1.5-1-3.5-1.25-6-1.25v9.5c2.5 0 4.5.25 6 1.25 1.5-1 3.5-1.25 6-1.25v-9.5C11.5 2.75 9.5 3 8 4zM8 4v9.5"/>',files:'<path d="M2.75 6v6.25a1 1 0 0 0 1 1h8.5a1 1 0 0 0 1-1V6M1.75 2.75h12.5V6H1.75zM6.25 8.75h3.5"/>',
  sheet:'<rect x="2.25" y="2.25" width="11.5" height="11.5" rx="1.5"/><path d="M2.25 6.25h11.5M2.25 10h11.5M6.5 6.25v7.5"/>',edit:'<path d="M10.75 2.75l2.5 2.5-7.75 7.75-3.25.75.75-3.25zM9 4.5L11.5 7"/>',dash:'<path d="M2.25 2.25h4.5v4.5h-4.5zM9.25 2.25h4.5v4.5h-4.5zM2.25 9.25h4.5v4.5h-4.5zM9.25 9.25h4.5v4.5h-4.5z"/>',
  out:'<path d="M6.25 13.75h-3a1 1 0 0 1-1-1v-9.5a1 1 0 0 1 1-1h3M10.5 11.25L13.75 8 10.5 4.75M13.5 8H6.25"/>',in:'<path d="M9.75 2.25h3a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-3M6.5 11.25L9.75 8 6.5 4.75M9.5 8H2.25"/>'};
+Object.assign(IC,{cam:'<rect x="1.75" y="4" width="8.5" height="8" rx="1.5"/><path d="m10.25 7 4-2.25v6.5l-4-2.25"/>',
+ cut:'<circle cx="4" cy="4.25" r="1.75"/><circle cx="4" cy="11.75" r="1.75"/><path d="m5.5 5.2 8 5.8M5.5 10.8l8-5.8"/>',
+ biz:'<rect x="2" y="5" width="12" height="8.25" rx="1.25"/><path d="M5.75 5V3.75a1 1 0 0 1 1-1h2.5a1 1 0 0 1 1 1V5M2 8.75h12"/>',
+ talk:'<path d="M2.25 3.25h11.5v8H7.5l-3 2.5v-2.5H2.25zM5 6.25h6M5 8.5h4"/>'});
 const ico=k=>`<svg viewBox="0 0 16 16" aria-hidden="true">${IC[k]}</svg>`;
 const th=(k,t)=>`<th><span class="hd">${ico(k)}${t}</span></th>`;
 const NAV=PAGE==='dash'?[['plan','일정'],['fb','피드백'],['guide','편집 가이드'],['files','자료'],['acct','계정']]
@@ -437,7 +441,7 @@ document.addEventListener('click',e=>{
 
 // ───── 왼쪽 메뉴의 바로가기 (대시보드) ─────
 // 주소는 저장소가 공개라 코드에 두지 않고 emart24_links의 '공통' 줄에서 이름으로 찾는다. 주소가 없는 칸을 누르면 넣는다
-const QK=[['편집자 공유용 드라이브','dir'],['클라이언트 공유용 드라이브','dir'],['클라이언트 일정 확인 시트','sheet'],['클라이언트 피드백 확인 시트','sheet'],['촬영원본 공유 폴더','dir']];
+const QK=[['촬영원본 공유 폴더','cam'],['편집자 공유용 드라이브','cut'],['클라이언트 공유용 드라이브','biz'],['클라이언트 일정 확인 시트','date'],['클라이언트 피드백 확인 시트','talk']];
 function drawQk(){
  const q=$('qk');if(!q)return;
  q.hidden=!mgr()||!loaded;
@@ -681,15 +685,16 @@ const turn=(x,kind)=>{x.kind=kind;if(kind!=='todo')x.pin=false;touch(x)};
 function move(x,i){const l=list().filter(v=>v!==x);snap();x.pos=slot(l,i);touch(x);paint()}
 function lineMenu(el){const x=byId(el.closest('.bk').dataset.id),l=list(),i=l.indexOf(x),go=f=>()=>{snap();f();touch(x);paint(x.id,-1)};
  openMenu(el,'줄 메뉴',[
-  ...(x.kind==='text'&&item(x)&&x.body.trim()?[{t:x.done_at?'반영 취소':'반영 완료',f:()=>setDone(x,!x.done_at)}]:[]),
-  ...(x.kind==='todo'?[{t:x.pin?'중요 해제':'중요',f:go(()=>x.pin=!x.pin)}]:[]),
-  ...(media(x)?[]:['todo','text','h'].filter(k=>k!==x.kind).map(k=>({t:FT[k]+'로 바꾸기',f:go(()=>turn(x,k))}))),
-  {t:'파일 첨부',f:()=>pickFor(x.id)},
-  ...(i?[{t:'위로',f:()=>move(x,i-1)}]:[]),...(i<l.length-1?[{t:'아래로',f:()=>move(x,i+1)}]:[]),
-  {t:'지우기',cls:'bad',f:()=>{snap();drop(x);const n=list()[Math.max(0,i-1)];paint(n&&n.id,-1)}}],0,`<div class="edh">${esc(x.author)} · ${kst(x.created_at)}</div>`)}
+  ...(x.kind==='text'&&item(x)&&x.body.trim()?[{t:KSV('<path d="m3 8.5 3.3 3.3L13 5"/>')+(x.done_at?'반영 취소':'반영 완료'),f:()=>setDone(x,!x.done_at)}]:[]),
+  ...(x.kind==='todo'?[{t:KSV('<path d="m8 2.5 1.7 3.5 3.8.5-2.8 2.7.7 3.8L8 11.2 4.6 13l.7-3.8L2.5 6.5 6.3 6z"/>')+(x.pin?'중요 해제':'중요'),f:go(()=>x.pin=!x.pin)}]:[]),
+  ...(media(x)?[]:['todo','text','h'].filter(k=>k!==x.kind).map(k=>({t:KI[k]+FT[k]+'로 바꾸기',f:go(()=>turn(x,k))}))),
+  {t:KI.file+'파일 첨부',f:()=>pickFor(x.id)},
+  ...(i?[{t:KSV('<path d="M8 13V3M4 7l4-4 4 4"/>')+'위로',f:()=>move(x,i-1)}]:[]),...(i<l.length-1?[{t:KSV('<path d="M8 3v10M4 9l4 4 4-4"/>')+'아래로',f:()=>move(x,i+1)}]:[]),
+  {t:KSV('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5"/>')+'지우기',cls:'bad',f:()=>{snap();drop(x);const n=list()[Math.max(0,i-1)];paint(n&&n.id,-1)}}],0,`<div class="edh">${esc(x.author)} · ${kst(x.created_at)}</div>`)}
 // 빈 줄을 누르면 뜨는 메뉴. 고르지 않고 그냥 쓰면 닫히고 글이 된다
+const KSV=p=>`<svg class="ki" viewBox="0 0 16 16" aria-hidden="true">${p}</svg>`,KI={file:KSV('<path d="M11 5v5.75a3 3 0 0 1-6 0V4.5a2 2 0 0 1 4 0v6a1 1 0 0 1-2 0V5"/>'),todo:KSV('<rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="m5.2 8.2 2 2 3.6-4.2"/>'),text:KSV('<path d="M2.5 4h11M2.5 8h11M2.5 12h6.5"/>'),h:KSV('<path d="M4 3v10M12 3v10M4 8h8"/>'),link:KSV('<path d="M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2.2-2.2A2.6 2.6 0 0 0 9 3.3l-.9.9M9.2 6.8a2.6 2.6 0 0 0-3.7 0L3.3 9A2.6 2.6 0 0 0 7 12.7l.9-.9"/>')};
 const KM=['file','todo','text','h'],FN={...FT,file:'파일 첨부'};
-const kindIt=x=>k=>({t:FN[k],f:()=>{if(x.body||k!==x.kind&&k!=='file'){snap();x.body='';k==='file'?touch(x):turn(x,k)}paint(x.id,0);if(k==='file')pickFor(x.id)}});
+const kindIt=x=>k=>({t:KI[k]+FN[k],f:()=>{if(x.body||k!==x.kind&&k!=='file'){snap();x.body='';k==='file'?touch(x):turn(x,k)}paint(x.id,0);if(k==='file')pickFor(x.id)}});
 function pickMenu(x){if(!x||x.kind!=='text'||x.body)return;openMenu(elOf(x.id),'넣기',KM.map(kindIt(x)),1);mn.i=-1;fm.querySelector('.on').classList.remove('on')}
 function slashMenu(x,q){const it=KM.filter(k=>!q||FN[k].replace(/ /g,'').includes(q)).map(kindIt(x));
  it.length?openMenu(elOf(x.id),'넣기',it,1):closeMenu()}

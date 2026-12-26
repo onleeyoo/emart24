@@ -114,6 +114,8 @@ input[type=checkbox]{width:16px;height:16px;margin:4px 0 0;flex:none;accent-colo
 .cmt .btn{height:22px;padding:0 6px;font-size:12px;margin-left:auto;flex:none}.cmt .btn.pri{height:30px;padding:0 12px;font-size:13px}
 .cmi{flex:1;min-width:0;height:30px;font:400 14px/1 inherit;font-family:inherit;color:var(--ink);border:1px solid #37352f33;border-radius:6px;padding:0 10px;background:#fff}
 @media(max-width:900px){#pg .cmb{opacity:.7}.cmi{font-size:16px;height:36px}.cmt .btn.pri{height:36px}.cmb{height:28px;padding:0 6px}}
+.pop button:has(.ki){justify-content:flex-start}.pop button .ki~span{margin-left:auto}
+.ki{width:16px;height:16px;flex:none;margin-right:10px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 /* 기획안 파일 버튼과, 파일을 끌고 왔을 때 페이지 표시 */
 .plf{display:inline-flex;align-items:center;gap:8px;margin:0 0 16px}
 .plf svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
