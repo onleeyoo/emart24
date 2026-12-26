@@ -105,8 +105,8 @@ const DOCS={plan:'기획안',src:'소스'};
 // 반영할 피드백 줄. 체크리스트와 글 모두 편집자가 줄마다 반영 체크를 한다
 const item=x=>(x.kind==='todo'||x.kind==='text')&&!DOCS[x.stage];
 const todos=()=>FB.filter(x=>item(x)&&x.body.trim());
-// 내용이 있는 줄. 글이나 사진만 있어도 피드백이 올라온 것으로 본다
-const real=x=>x.kind==='img'||x.kind==='file'?!!x.img:!!x.body.trim();
+// 내용이 있는 줄. 글이나 사진만 있어도 피드백이 올라온 것으로 본다. 제목은 빈 양식에도 있어서 세지 않는다
+const real=x=>x.kind==='img'||x.kind==='file'?!!x.img:x.kind!=='h'&&!!x.body.trim();
 const wrote=(ep,k)=>FB.some(x=>x.ep===ep&&x.stage===k&&real(x));
 const stagesOf=e=>DSTAGE.filter(k=>e[k]);
 const dv=(e,k)=>DV[e.n+'|'+k];
@@ -508,7 +508,7 @@ const epTabs=e=>[...Object.keys(DOCS),...fstages(e)];
 // 처음 열 차수: 안 끝난 피드백이 있는 차수, 없으면 가장 최근에 쓴 차수, 그것도 없으면 다음 마감 차수
 function stageOf(e){const l=epTabs(e);if(l.includes(fbSt[e.n]))return fbSt[e.n];if(epv)return 'plan';
  const l2=fstages(e),has=t=>l2.filter(k=>t.some(x=>x.ep===e.n&&x.stage===k)).pop();
- return has(todos().filter(x=>!x.done_at))||has(FB.filter(x=>!x.ghost))||(n=>n==='post2'&&!e.post1?'post1':l2.includes(n)?n:l2[0])(nextOf(e))}
+ return has(todos().filter(x=>!x.done_at))||has(FB.filter(x=>!x.ghost&&real(x)))||(n=>n==='post2'&&!e.post1?'post1':l2.includes(n)?n:l2[0])(nextOf(e))}
 const rich=t=>{const m=/^(\s*[\[(]?\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-~–]\s*\d{1,2}:\d{2}(?::\d{2})?)?[\])]?)([\s\S]*)$/.exec(t);
  const l=s=>s.split(/(https?:\/\/[^\s<>"']+)/).map((v,i)=>i%2?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)).join('');
  return m?`<code>${esc(m[1])}</code>${l(m[2])}`:l(t)};
@@ -560,7 +560,7 @@ function drawFb(){
 }
 // 쓰는 동안 내용이 있는 차수 표시만 고친다
 function counts(){if(tab==='fb'&&me)V.querySelectorAll('.tabs [data-s]').forEach(b=>b.classList.toggle('has',wrote(fbEp,b.dataset.s)))}
-const view1=l=>l.filter(x=>media(x)?x.img:x.body.trim()).map(x=>blk(x)).join('');
+const view1=l=>!l.some(real)?'':l.filter(x=>media(x)?x.img:x.body.trim()).map(x=>blk(x)).join('');
 
 // ── 쓰기 ──
 const list=()=>P?blocks(P.ep,P.stage):[];
