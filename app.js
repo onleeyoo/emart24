@@ -149,13 +149,12 @@ function drawLists(){
 drawLists();
 
 // ───── 서버 ─────
-const API='https://dmpfjmcxnvslzsjvhmjh.supabase.co',KEY='sb_publishable_b5QV7bNDUPFeE9l0qCDmbg_lu8CW3CD';
+const API='https://dmpfjmcxnvslzsjvhmjh.supabase.co';
 let tok=null;
 try{tok=localStorage.getItem('em24_s')}catch(e){}
 const keep=t=>{tok=t;try{t?localStorage.setItem('em24_s',t):localStorage.removeItem('em24_s')}catch(e){}};
 let sayT;const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(bad?' bad':'');clearTimeout(sayT);if(t!=='저장 중')sayT=setTimeout(()=>$('msg').textContent='',bad?7000:3500)};
-// 일정과 담당자 읽기는 누구나, 나머지는 모두 emart24 함수(로그인)를 거친다
-async function read(path){const r=await fetch(API+'/rest/v1/'+path,{headers:{apikey:KEY}});if(!r.ok)throw Error('load');return r.json()}
+// 읽기와 쓰기 모두 emart24 함수(로그인)를 거친다
 async function call(a,body={}){
  const r=await fetch(API+'/functions/v1/emart24',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a,t:tok,...body})});
  const j=await r.json().catch(()=>({}));if(r.ok)return j;
@@ -166,8 +165,11 @@ const fail=e=>{if(e.message==='auth'){logout('로그인이 풀렸어요. 다시 
 // 저장 요청을 보내고, 되면 받아온 내용으로 화면을 다시 그린다
 async function act(a,body,done){say('저장 중');try{const j=await call(a,body);if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;draw();say(done||'저장했어요');return true}catch(e){fail(e);return false}}
 function setData(d){FB=d.feedback||[];LK=d.links||[];DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);loaded=true}
-const enter=j=>{me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;setEdit(me.dates&&PAGE==='dash');draw()};
-function logout(t){keep(null);me=null;people=null;FB=[];LK=[];DV={};AC=[];loaded=false;setEdit(false);draw();if(t)say(t,1)}
+// 저장된 담당자와 날짜. 막대를 끌거나 담당자를 고르는 중이면 건드리지 않는다
+function setPlan(p){if(!p||dr||!pop.hidden)return;
+ A={};p.assign.forEach(x=>(A[x.ep]=A[x.ep]||{})[x.role]=x.name);X={};p.dates.forEach(x=>(X[x.ep]=X[x.ep]||{})[x.stage]={s:x.s,d:x.d});applyDates();redraw()}
+const enter=j=>{me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;setPlan(j.plan);setEdit(me.dates&&PAGE==='dash');draw()};
+function logout(t){keep(null);me=null;people=null;FB=[];LK=[];DV={};AC=[];loaded=false;A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
 async function session(){
  if(!tok)return false;
  try{enter(await call('me'));return true}
@@ -265,19 +267,19 @@ $('vw').onclick=e=>{const b=e.target.closest('button');if(!b)return;closePop();v
 // ───── 화면 전환 ─────
 let tab=(location.hash||'').slice(1);if(!NAV.some(x=>x[0]===tab))tab='home';
 let fbEp=null,fbForm=false,planSeen=false;
-// 로그인이 필요한 화면: 대시보드는 전부(PD·PM만), 편집자 페이지는 내 작업·피드백·자료
+// 두 페이지 모두 로그인해야 보인다. 대시보드는 PD·PM만
 function gate(){
  if(PAGE==='dash'){
   if(!me)return ['대시보드','PD·PM 계정으로 로그인하면 보여요.',1];
   if(!mgr())return ['대시보드','이 화면은 PD·PM만 볼 수 있어요. 편집자 페이지에서 일정과 피드백을 확인해 주세요.',0];
- }else if(!me&&['home','fb','files'].includes(tab))return [NAV.find(x=>x[0]===tab)[1],'로그인하면 맡은 회차와 피드백이 보여요. 일정과 편집 가이드는 로그인 없이 볼 수 있어요.',1];
+ }else if(!me)return ['편집자 페이지','로그인하면 일정과 맡은 회차, 피드백이 보여요.',1];
  return null;
 }
 function draw(){
  closePop();
  const g=gate();
  document.querySelectorAll('#nav button').forEach(b=>{b.setAttribute('aria-current',b.dataset.v===tab?'page':'false');
-  b.hidden=b.dataset.v==='acct'&&!mgr();
+  b.hidden=!me||(b.dataset.v==='acct'&&!mgr());
   if(b.dataset.v==='fb'){const n=me?openFb().length:0;b.querySelector('i').textContent=n||''}});
  NAV.forEach(([k])=>$('v-'+k).hidden=!!g||k!==tab);
  $('gate').hidden=!g;
@@ -435,15 +437,9 @@ if(PAGE==='dash')$('v-acct').addEventListener('click',e=>{const b=e.target.close
 
 // ───── 시작 ─────
 showView();draw();
-async function load(){
- try{const [a,d]=await Promise.all([read('emart24_assign?select=ep,role,name'),read('emart24_dates?select=ep,stage,s,d')]);
-  if(dr||!pop.hidden)return;
-  A={};a.forEach(x=>(A[x.ep]=A[x.ep]||{})[x.role]=x.name);X={};d.forEach(x=>(X[x.ep]=X[x.ep]||{})[x.stage]={s:x.s,d:x.d});applyDates();redraw()}
- catch(e){say('저장된 담당자와 날짜를 불러오지 못했어요. 새로고침해 주세요',1)}
-}
 // 입력 중이면 화면을 다시 그리지 않는다
 const typing=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)};
-load();session();
+session();
 // 다른 사람이 바꾼 내용은 이 탭으로 돌아올 때 다시 받아온다
-document.addEventListener('visibilitychange',()=>{if(document.hidden||typing())return;load();if(tok)session()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||typing())return;if(tok)session()});
 })();
