@@ -76,7 +76,7 @@ $('v-plan').innerHTML=`<h1>${PLAN}</h1>
 // ───── 상태 ─────
 let A={};const ROLES=[['cut','컷'],['post','후반'],['master','PM']];
 let canEdit=false;
-let me=null,people=null,cur=null,FB=[],LK=[],FD={},DV={},VL={},ST={},AC=[],loaded=false; // VL: 차수별 영상 링크. 전달 표시 없이 링크만 있을 수도 있다. FD: 회차별 드라이브 폴더 주소. 회차 페이지 위쪽에만 보인다
+let me=null,people=null,cur=null,FB=[],LK=[],AS=[],FD={},DV={},VL={},ST={},AC=[],loaded=false; // AS: 자료 탭의 공용 자료. VL: 차수별 영상 링크. 전달 표시 없이 링크만 있을 수도 있다. FD: 회차별 드라이브 폴더 주소. 회차 페이지 위쪽에만 보인다
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), who=(e,k)=>esc((A[e.n]||{})[k]);
 const mgr=()=>!!me&&me.role==='manager';
 // 정해 둔 다섯 명 외에 추가한 사람은 이름으로 남은 색 중 하나를 고른다
@@ -213,12 +213,12 @@ async function act(a,body,done){say('저장 중');try{const j=await call(a,body)
 let URLS={},DONEUP={},CM=[];const dirty=new Set(),gone=new Set(),busy=new Set();
 function setData(d){const hold=new Map(FB.filter(x=>x.ghost||x.up||dirty.has(x.id)||busy.has(x.id)).map(x=>[x.id,x]));
  FB=(d.feedback||[]).filter(x=>!hold.has(x.id)&&!gone.has(x.id)&&!busy.has(x.id)).concat([...hold.values()]);
- CM=d.comments||[];Object.entries(d.img||{}).forEach(([p,u])=>{if(!URLS[p]||Date.now()-URLS[p].at>36e5)URLS[p]={u,at:Date.now()}});FD={};LK=(d.links||[]).filter(x=>{const f=x.ep!=='공통'&&x.label==='드라이브 폴더';if(f)FD[x.ep]=x.url;return!f});DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);VL={};(d.videos||[]).forEach(x=>VL[x.ep+'|'+x.stage]=x.url);ST={};(d.status||[]).forEach(x=>ST[x.ep]=x);loaded=true}
+ CM=d.comments||[];AS=d.assets||[];Object.entries(d.img||{}).forEach(([p,u])=>{if(!URLS[p]||Date.now()-URLS[p].at>36e5)URLS[p]={u,at:Date.now()}});FD={};LK=(d.links||[]).filter(x=>{const f=x.ep!=='공통'&&x.label==='드라이브 폴더';if(f)FD[x.ep]=x.url;return!f});DV={};(d.deliver||[]).forEach(x=>DV[x.ep+'|'+x.stage]=x);VL={};(d.videos||[]).forEach(x=>VL[x.ep+'|'+x.stage]=x.url);ST={};(d.status||[]).forEach(x=>ST[x.ep]=x);loaded=true}
 // 저장된 담당자와 날짜. 막대를 끌거나 담당자를 고르는 중이면 건드리지 않는다
 function setPlan(p){if(!p||dr||!pop.hidden||!ed.hidden)return;
  A={};p.assign.forEach(x=>(A[x.ep]=A[x.ep]||{})[x.role]=x.name);X={};p.dates.forEach(x=>(X[x.ep]=X[x.ep]||{})[x.stage]={s:x.s,d:x.d});applyDates();redraw()}
 const enter=j=>{checking=false;me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(stash&&stash.name===j.name){FB=stash.l;FB.forEach(x=>dirty.add(x.id));sched()}stash=null;if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;if(!mgr())gEd=null;setGuide(j.guide);setPlan(j.plan);setEdit(me.dates&&PAGE==='dash');draw()};
-function logout(t){dirty.clear();gone.clear();hist=[];redo=[];P=null;fbEp=null;URLS={};CM=[];cm=null;keep(null);me=null;people=null;FB=[];LK=[];FD={};DV={};VL={};vl=null;ST={};AC=[];loaded=false;setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
+function logout(t){dirty.clear();gone.clear();hist=[];redo=[];P=null;fbEp=null;URLS={};CM=[];cm=null;keep(null);me=null;people=null;FB=[];LK=[];AS=[];FD={};DV={};VL={};vl=null;ST={};AC=[];loaded=false;setGuide();A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
 async function session(){
  if(!tok)return false;
  try{enter(await call('me'));return true}
@@ -898,18 +898,46 @@ $('v-guide').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&
 addEventListener('beforeunload',e=>{if(gEd&&gEd.dirty)e.preventDefault()});
 
 // ───── 자료 ─────
+// 모든 회차가 같이 쓰는 OAP·자막 파일. 회차마다 다른 자료는 회차 페이지에 넣는다
+const CATS=['OAP','자막','기타'];
+let aUp=[],aQ=Promise.resolve(),aLink='',aArm=0; // aUp: 올라가는 중인 파일, aLink: 링크 입력 칸이 열린 묶음
 function drawFiles(){
- const row=x=>`<div class="lk"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a>${x.id&&mgr()?`<button type="button" class="btn sm txt warn sp" data-ldel="${x.id}">지우기</button>`:''}</div>`;
- const com=LK.filter(x=>x.ep==='공통'),by=EP.map(e=>[e.n,LK.filter(x=>x.ep===e.n)]).filter(x=>x[1].length);
- $('v-files').innerHTML=`<h1>자료</h1>
- ${mgr()?`<form class="form" id="lkf"><div class="cols two"><label class="field">어디에<select name="ep"><option>공통</option>${EP.map(e=>`<option>${e.n}</option>`).join('')}</select></label>
-  <label class="field">이름<input name="label" required maxlength="60" placeholder="예: 3화 기획안, 디자인 소스 폴더"></label></div>
-  <label class="field">주소<input name="url" required type="url" placeholder="https://"></label><div class="row"><button class="btn pri">링크 추가</button></div></form>`:''}
- ${com.length?`<h2>공통</h2><div>${com.map(row).join('')}</div>`:''}
- <h2>회차별</h2>${by.length?by.map(([n,l])=>`<h3>${n}</h3><div>${l.map(row).join('')}</div>`).join(''):'<p class="empty">아직 올라온 회차 자료가 없어요.</p>'}`;
+ const old=$('asl'),kept=old&&old.dataset.c===aLink?[old.elements.name.value,old.elements.url.value]:null,w=mgr();
+ const row=x=>`<div class="gfr"><a href="${esc(x.path?x.url+'&download='+encodeURIComponent(x.name):x.url)}"${x.path?` download="${esc(x.name)}"`:' target="_blank" rel="noopener"'}>${x.path?CLIP:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3.25H3.25v9.5h9.5V9.5M9.25 2.75h4v4M13 3L7.5 8.5"/></svg>'}<span>${esc(x.name)}</span>${x.path?`<small>${sizeT(+x.size)}</small>`:''}</a>${w?`<button type="button" class="btn sm txt warn" data-adl="${x.id}" aria-label="${esc(x.name)} 지우기">${aArm===x.id?'정말 지우기':'지우기'}</button>`:''}</div>`;
+ $('v-files').innerHTML=`<h1>자료</h1><div class="asg">${CATS.map(c=>{const l=AS.filter(x=>x.cat===c),up=aUp.filter(x=>x.c===c);return `<section class="asc" data-c="${c}" aria-label="${c}"><div class="ash"><h2>${c}</h2>${w?`<button type="button" class="btn sm" data-aup>파일 올리기</button><button type="button" class="btn sm txt" data-aln aria-expanded="${aLink===c}">링크 넣기</button>`:''}</div>
+  ${w&&aLink===c?`<form class="asl" id="asl" data-c="${c}"><input name="name" required maxlength="200" placeholder="이름" aria-label="이름"><input name="url" type="url" required maxlength="500" placeholder="https://" aria-label="주소"><button class="btn sm pri">넣기</button></form>`:''}
+  ${l.map(row).join('')}${up.map(x=>`<div class="gup" data-up="${x.id}">${esc(x.n)} ${x.p}%</div>`).join('')}${l.length||up.length?'':'<p class="empty">아직 없어요.</p>'}</section>`}).join('')}</div>`;
+ if(kept&&$('asl'))[$('asl').elements.name.value,$('asl').elements.url.value]=kept;
 }
-$('v-files').addEventListener('submit',async e=>{e.preventDefault();const fm=e.target;if(await act('link_add',{ep:fm.ep.value,label:fm.label.value.trim(),url:fm.url.value.trim()},'링크를 추가했어요'))drawFiles()});
-$('v-files').addEventListener('click',e=>{const b=e.target.closest('[data-ldel]');if(b)act('link_del',{id:+b.dataset.ldel},'링크를 지웠어요')});
+const aDraw=()=>{if(tab==='files'&&me)drawFiles()};
+function addAssets(files,c){
+ const big=files.filter(f=>f.size>GMAX),fs=files.filter(f=>f.size&&f.size<=GMAX);
+ if(big.length)say(`${big[0].name}${big.length>1?` 외 ${big.length-1}개`:''}: 50MB가 넘어서 못 올려요. 드라이브에 올리고 링크로 넣어 주세요`,1);
+ fs.forEach(f=>{const x={id:Math.random().toString(36).slice(2),c,n:f.name.normalize('NFC').slice(-200),p:0};aUp.push(x);upN++;
+  aQ=aQ.then(async()=>{try{
+    const j=await call('file_add',{dir:'lib',name:f.name,size:f.size});
+    await putFile(j.url,f,p=>{x.p=p;const n=$('v-files').querySelector(`[data-up="${x.id}"]`);if(n)n.textContent=`${x.n} ${p}%`});
+    const r=await call('asset_add',{cat:c,name:x.n,path:j.path,size:f.size});aUp=aUp.filter(v=>v!==x);setData(r.data);if(!big.length)say('올렸어요')}
+   catch(e){aUp=aUp.filter(v=>v!==x);if(e.message==='auth')fail(e);else say(e.text||`${x.n}: 올리지 못했어요. 다시 넣어 주세요`,1)}
+   upN--;aDraw()})});
+ aDraw()}
+const aPick=document.createElement('input');aPick.type='file';aPick.multiple=true;
+$('v-files').addEventListener('submit',async e=>{e.preventDefault();const fm=e.target,u=fm.elements.url.value.trim(),n=fm.elements.name.value.trim();if(!/^https?:\/\/\S+$/i.test(u))return say('http로 시작하는 주소를 넣어 주세요',1);
+ if(await act('asset_add',{cat:fm.dataset.c,name:n,url:u},'링크를 넣었어요')){aLink='';aDraw()}});
+$('v-files').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=b.closest('.asc').dataset.c;
+ if('aup' in b.dataset){aPick.value='';aPick.onchange=()=>addAssets([...aPick.files],c);aPick.click()}
+ else if('aln' in b.dataset){aLink=aLink===c?'':c;drawFiles();if(aLink)$('asl').elements.name.focus()}
+ else if(b.dataset.adl){const id=+b.dataset.adl;if(aArm!==id){aArm=id;drawFiles();setTimeout(()=>{if(aArm===id){aArm=0;aDraw()}},4000);return}aArm=0;act('asset_del',{id},'지웠어요')}});
+// 끌어다 놓으면 그 묶음에 들어간다
+const aSec=e=>e.target.closest?.('.asc'),aMark=x=>document.querySelectorAll('.asc').forEach(v=>v.classList.toggle('on',v===x));
+document.addEventListener('dragover',e=>{if(tab!=='files'||!me)return;const t=gType(e);if(!t)return;e.preventDefault();const x=mgr()&&aSec(e);e.dataTransfer.dropEffect=!x?'none':t==='link'?'link':'copy';aMark(x)});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget&&tab==='files')aMark()});
+document.addEventListener('drop',e=>{if(tab!=='files'||!me)return;const t=gType(e);if(!t)return;e.preventDefault();aMark();const x=mgr()&&aSec(e);if(!x)return;const c=x.dataset.c;
+ if(t==='file'){const it=[...e.dataTransfer.items].filter(i=>i.kind==='file'),isDir=i=>i.webkitGetAsEntry?.()?.isDirectory,dir=it.some(isDir),fs=it.filter(i=>!isDir(i)).map(i=>i.getAsFile()).filter(Boolean);
+  if(dir)say('폴더는 zip으로 묶어서 넣어 주세요',1);return addAssets(fs,c)}
+ const u=e.dataTransfer.getData('text/uri-list').split(/\r?\n/).find(v=>/^https?:\/\/\S+$/i.test(v));if(!u)return;
+ const a=new DOMParser().parseFromString(e.dataTransfer.getData('text/html'),'text/html').querySelector('a');
+ act('asset_add',{cat:c,name:((a&&a.textContent.trim())||u).slice(0,200),url:u},'링크를 넣었어요')});
 
 // ───── 계정 (PD·PM) ─────
 let acDel=null,delArm=null;
