@@ -163,9 +163,12 @@ h1.pt{margin:0 0 10px}.pm{margin-bottom:24px}
 #tbox tbody th{font-weight:600}#tbox th:first-child{position:sticky;left:0;background:var(--card)}#tbox thead th:first-child{background:var(--soft)}
 #tbox tr.doing>*,#tbox tr.doing th:first-child{background:#fff6cc}
 /* 회차 이름을 누르면 회차 페이지 */
-.epl{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:0;cursor:pointer;white-space:nowrap}.epl:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-color:#37352f59}
-.side .epl{min-width:32px;font-size:16px;text-align:left}
-#tbox tbody th:has(.epl){padding:0}#tbox th .epl{display:block;width:100%;padding:10px 14px;text-align:left}
+.epl{display:inline-flex;align-items:center;font:inherit;font-weight:600;line-height:1;color:var(--ink);background:#fff;border:1px solid #37352f38;border-radius:6px;height:30px;padding:0 8px 0 10px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 2px #37352f1a}
+.epl:after{content:"";flex:none;width:6px;height:6px;margin-left:8px;border:solid var(--sub);border-width:1.6px 1.6px 0 0;transform:rotate(45deg);transition:translate .12s}
+.epl:hover,#tbox th:hover>.epl{background:var(--off);border-color:#37352f80}.epl:hover:after,#tbox th:hover>.epl:after{translate:2px 0;border-color:var(--ink)}.epl:active{background:#37352f1f}
+.side .epl{font-size:15px;height:26px}
+/* 칸 어디를 눌러도 열린다 */
+#tbox tbody th:has(.epl){padding:6px 10px;cursor:pointer}#tbox th .epl{width:100%;min-width:88px}#tbox th .epl:after{margin-left:auto}#tbox th .epl:before{content:"";position:absolute;inset:0}
 .back{display:inline-block;margin-bottom:12px;font-size:14px;color:var(--sub);text-decoration:none}.back:hover{color:var(--ink)}
 .prop{margin:0 0 28px;display:grid;gap:2px}.prop>div{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;min-height:36px}
 .prop dt{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub)}.prop dt svg{width:14px;height:14px;flex:none;fill:none;stroke:var(--mute);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
@@ -216,7 +219,7 @@ main{padding:24px 16px 64px}
 h1{font-size:26px}h2{margin-top:32px}
 .form .cols,.form .cols.two{grid-template-columns:1fr}
 .bartop{flex-wrap:wrap}.bartop span{flex:1 0 100%}.bartop span button{flex:1;padding:0}.bartop button{height:44px}
-.side,.corner{padding-left:8px;border-right:1px solid var(--line)}.side{padding-block:6px}.side div{display:block;height:auto;padding-left:8px}.side .epl{display:block;font-size:15px;line-height:18px}.side span{display:block;font-size:12px;line-height:16px;white-space:nowrap}.side em{display:none}.side .stt{font-size:12px;padding:3px 6px;gap:5px;line-height:15px}.side span.stt{display:inline-flex;white-space:normal;color:var(--st)}.side .gst{display:block;margin-top:4px}
+.side,.corner{padding-left:8px;border-right:1px solid var(--line)}.side{padding-block:6px}.side div{display:block;height:auto;padding-left:8px}.side .epl{height:30px;margin-bottom:2px}.side span{display:block;font-size:12px;line-height:16px;white-space:nowrap}.side em{display:none}.side .stt{font-size:12px;padding:3px 6px;gap:5px;line-height:15px}.side span.stt{display:inline-flex;white-space:normal;color:var(--st)}.side .gst{display:block;margin-top:4px}
 .picks{position:static;z-index:3;gap:2px}
 .pk{height:32px;padding:0 19px 0 8px;font-size:12px;background-position:right 7px center}
 .pop button{min-height:44px}.btn{height:40px}.btn.sm{height:34px}
