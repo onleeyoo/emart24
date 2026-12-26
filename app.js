@@ -154,6 +154,8 @@ drawLists();
 const API='https://dmpfjmcxnvslzsjvhmjh.supabase.co';
 let tok=null;
 try{tok=localStorage.getItem('em24_s')}catch(e){}
+// 저장된 로그인을 확인하는 동안에는 로그인 화면을 띄우지 않는다
+let checking=!!tok;
 const keep=t=>{tok=t;try{t?localStorage.setItem('em24_s',t):localStorage.removeItem('em24_s')}catch(e){}};
 let sayT;const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(bad?' bad':'');clearTimeout(sayT);if(t!=='저장 중')sayT=setTimeout(()=>$('msg').textContent='',bad?7000:3500)};
 // 읽기와 쓰기 모두 emart24 함수(로그인)를 거친다
@@ -170,12 +172,12 @@ function setData(d){FB=d.feedback||[];LK=d.links||[];DV={};(d.deliver||[]).forEa
 // 저장된 담당자와 날짜. 막대를 끌거나 담당자를 고르는 중이면 건드리지 않는다
 function setPlan(p){if(!p||dr||!pop.hidden||!ed.hidden)return;
  A={};p.assign.forEach(x=>(A[x.ep]=A[x.ep]||{})[x.role]=x.name);X={};p.dates.forEach(x=>(X[x.ep]=X[x.ep]||{})[x.stage]={s:x.s,d:x.d});applyDates();redraw()}
-const enter=j=>{me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;setPlan(j.plan);setEdit(me.dates&&PAGE==='dash');draw()};
+const enter=j=>{checking=false;me={name:j.name,role:j.role,dates:!!j.dates,assign:!!j.assign};people=j.people||[];if(j.data)setData(j.data);if(j.accounts)AC=j.accounts;setPlan(j.plan);setEdit(me.dates&&PAGE==='dash');draw()};
 function logout(t){keep(null);me=null;people=null;FB=[];LK=[];DV={};AC=[];loaded=false;A={};X={};applyDates();redraw();setEdit(false);draw();if(t)say(t,1)}
 async function session(){
  if(!tok)return false;
  try{enter(await call('me'));return true}
- catch(e){if(e.message==='auth')keep(null);else say('불러오지 못했어요. 새로고침해 주세요',1);return false}
+ catch(e){if(e.message==='auth')keep(null);if(checking){checking=false;draw()}if(e.message!=='auth')say('불러오지 못했어요. 새로고침해 주세요',1);return false}
 }
 
 // ───── 담당자 고르기 (대시보드) ─────
@@ -329,9 +331,9 @@ function draw(){
   b.hidden=!me||(b.dataset.v==='acct'&&!mgr());
   if(b.dataset.v==='fb'){const n=me?openFb().length:0;b.querySelector('i').textContent=n||''}});
  NAV.forEach(([k])=>$('v-'+k).hidden=!!g||k!==tab);
- $('gate').hidden=!g;
+ $('gate').hidden=!g||checking;
  if(g)$('gate').innerHTML=`<h1>${g[0]}</h1>${g[1]?`<p>${g[1]}</p>`:''}<div class="row">${g[2]?'<button type="button" class="btn pri" data-login>로그인</button>':'<button type="button" class="btn" data-logout>다른 계정으로 로그인</button>'}${PAGE==='dash'?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="../editors/">편집자 페이지로</a>`:''}</div>`;
- $('who').innerHTML=(me?`<div class="me"><b>${esc(me.name)}</b> ${mgr()?'PD·PM':'편집자'}</div>`:'')
+ $('who').innerHTML=checking?'':(me?`<div class="me"><b>${esc(me.name)}</b> ${mgr()?'PD·PM':'편집자'}</div>`:'')
   +(PAGE==='editor'?(mgr()?`<a href="../dashboard/">대시보드</a>`:''):`<a href="../editors/">편집자 페이지</a>`)
   +(me?'<button type="button" data-logout>로그아웃</button>':'<button type="button" data-login>로그인</button>');
  if(g)return;
